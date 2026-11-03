@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Script to package MAJOR_PROJECT_SIMPLE_FINAL.zip.
+Canonical Final Packaging Script for Fake Review Detection Project.
+Produces: MAJOR_PROJECT_CLEAN_FINAL.zip
 
 Includes:
 - src/ (FastAPI backend, ML pipelines, graph models, evaluation, explainability)
@@ -14,7 +15,7 @@ Includes:
 - outputs/screenshots/ (Live screenshots of the 4 simplified application pages)
 - data/ (Reference datasets)
 - start_application.sh (Unified full-stack launcher)
-- Root documentation (README.md, Dockerfile, requirements.txt, etc.)
+- Root documentation (README.md, SETUP_GUIDE.md, API_DOCUMENTATION.md, DATASET_SETUP.md, Dockerfile, etc.)
 """
 
 import hashlib
@@ -22,7 +23,7 @@ import zipfile
 from pathlib import Path
 
 root_dir = Path(".").resolve()
-zip_name = "MAJOR_PROJECT_SIMPLE_FINAL.zip"
+zip_name = "MAJOR_PROJECT_CLEAN_FINAL.zip"
 zip_path = root_dir / zip_name
 
 EXCLUDE_DIRS = {
@@ -35,6 +36,7 @@ EXCLUDE_DIRS = {
     ".vscode",
     "node_modules",
     "dist",
+    "catboost_info",
     "CHATGPT_AUDIT_DOCUMENTATION",
     "CHATGPT_PROJECT_AUDIT_BUNDLE",
 }
@@ -46,7 +48,7 @@ EXCLUDE_EXTENSIONS = {
     ".zip",
 }
 
-MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB limit for external raw files
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB limit for raw datasets (>5MB)
 
 print(f"Packaging {zip_name} from {root_dir}...")
 
@@ -69,7 +71,7 @@ with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             continue
 
         file_size = path.stat().st_size
-        # Check file size limit for raw datasets (skips > 5MB raw files, keeps all model pipelines)
+        # Skip raw uncompressed datasets > 5MB, keep model pipelines
         if path.suffix == ".gz" and file_size > MAX_FILE_SIZE:
             print(f"  [SKIPPED OVERSIZED DATASET] {path.relative_to(root_dir)} ({file_size / (1024*1024):.2f} MB)")
             continue

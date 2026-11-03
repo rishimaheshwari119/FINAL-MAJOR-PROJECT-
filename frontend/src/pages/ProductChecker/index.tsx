@@ -80,9 +80,11 @@ export const ProductCheckerPage: React.FC = () => {
   };
 
   const sampleProducts = [
-    { id: '1080', label: 'Product #1080 (High Risk Coordinated)' },
-    { id: '205', label: 'Product #205 (Genuine Normal Reviews)' },
-    { id: '501', label: 'Product #501 (Moderate Risk Clustering)' },
+    { id: '2168', label: 'Product #2168 (Fake: 99.6% Risk)' },
+    { id: '2212', label: 'Product #2212 (Fake: 95.7% Risk)' },
+    { id: '1080', label: 'Product #1080 (Fake: 77.8% Risk)' },
+    { id: '205', label: 'Product #205 (Genuine: Low Risk)' },
+    { id: '1', label: 'Product #1 (Genuine: Low Risk)' },
   ];
 
   return (
