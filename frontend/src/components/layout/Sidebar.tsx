@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   BarChart3,
   Network,
+  Layers,
+  FileText,
   Shield,
   ChevronLeft,
   ChevronRight,
@@ -26,14 +28,24 @@ export const Sidebar: React.FC = () => {
       icon: CheckCircle2,
     },
     {
-      path: '/model-analysis',
-      label: 'Model Analysis',
+      path: '/model-comparison',
+      label: 'Model Comparison',
       icon: BarChart3,
     },
     {
       path: '/network-analysis',
       label: 'Network Analysis',
       icon: Network,
+    },
+    {
+      path: '/clustering-explainability',
+      label: 'Clustering & Explainability',
+      icon: Layers,
+    },
+    {
+      path: '/reports',
+      label: 'Reports & Exports',
+      icon: FileText,
     },
   ];
 

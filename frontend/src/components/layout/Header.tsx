@@ -13,10 +13,14 @@ export const Header: React.FC = () => {
         return 'Overview Dashboard';
       case '/product-checker':
         return 'Product Checker';
-      case '/model-analysis':
-        return 'Model Analysis';
+      case '/model-comparison':
+        return 'Model Comparison';
       case '/network-analysis':
         return 'Network Analysis';
+      case '/clustering-explainability':
+        return 'Clustering & Explainability';
+      case '/reports':
+        return 'Reports & Exports';
       default:
         return 'Fake Review Detection System';
     }

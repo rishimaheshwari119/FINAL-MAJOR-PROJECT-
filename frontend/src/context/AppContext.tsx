@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { checkApiHealth } from '../services/api';
+import { PredictionResponse } from '../types';
 
 interface AppContextType {
   isOnline: boolean;
@@ -8,6 +9,8 @@ interface AppContextType {
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
+  lastPrediction: PredictionResponse | null;
+  setLastPrediction: (prediction: PredictionResponse | null) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -16,6 +19,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [selectedModel, setSelectedModel] = useState<string>('calibrated_review_network_image_xgboost');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [lastPrediction, setLastPrediction] = useState<PredictionResponse | null>(null);
 
   // Periodic health check with FastAPI backend
   useEffect(() => {
@@ -48,6 +52,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sidebarCollapsed,
         setSidebarCollapsed,
         toggleSidebar,
+        lastPrediction,
+        setLastPrediction,
       }}
     >
       {children}

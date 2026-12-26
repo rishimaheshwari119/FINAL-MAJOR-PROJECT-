@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const ProductCheckerPage: React.FC = () => {
-  const { selectedModel, setSelectedModel } = useApp();
+  const { selectedModel, setSelectedModel, setLastPrediction } = useApp();
   const [models, setModels] = useState<ModelRegistryItem[]>([]);
   const [productIdInput, setProductIdInput] = useState<string>('1080');
   const [loading, setLoading] = useState<boolean>(false);
@@ -71,6 +71,7 @@ export const ProductCheckerPage: React.FC = () => {
       });
 
       setPrediction(result);
+      setLastPrediction(result);
     } catch (err: any) {
       console.error('Prediction failed:', err);
       setError(err.message || 'Failed to predict product fraud risk. Ensure backend is running.');

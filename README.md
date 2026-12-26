@@ -22,7 +22,7 @@ Online product reviews heavily dictate consumer purchasing choices and search ra
 3. **Multimodal Fusion**: Systematically benchmark feature modality progression: Review-Only $\to$ Network-Only $\to$ Review+Network $\to$ Multimodal (Review + Network + Image Embeddings).
 4. **Leakage-Free Validation**: Enforce a strict 80% Development Split ($N=2,661$) with 5x2 Repeated Stratified Cross-Validation, evaluating final production models exactly once on an untouched 20% Holdout Test Split ($N=666$).
 5. **Calibrated Risk Scoring & Explainability**: Implement Isotonic probability calibration, a bounded 0–100 Continuous Risk Score, Bayesian trust-adjusted star ratings, and multilingual TreeSHAP feature attributions (English, Hindi, and Hinglish).
-6. **Full-Stack Deployment**: Deliver a secured FastAPI backend and an interactive 9-page React dashboard featuring interactive React Flow bipartite network exploration.
+6. **Full-Stack Deployment**: Deliver a secured FastAPI backend and an interactive 6-page React dashboard featuring interactive React Flow bipartite network exploration.
 
 ---
 
@@ -155,16 +155,13 @@ We benchmarked handcrafted centralities against graph embedding and neural GNN r
 ---
 
 ## 15. React Frontend Architecture
-The web client is built with React 18, TypeScript, and Tailwind CSS:
-1. **Overview Dashboard** (`/dashboard`): Landing overview with real-time KPIs, class distributions, and feature gain charts.
-2. **Product Checker** (`/product-checker`): Circular SVG risk gauge, manual feature overrides, catalog auto-fetch, and multilingual explanations.
-3. **Model Comparison** (`/model-comparison`): Benchmark leaderboard with metric search, protocol filters, and interactive confusion matrices.
-4. **Network Explorer** (`/network-explorer`): Interactive React Flow bipartite topology canvas with node inspector and noise controls.
-5. **Clustering Dashboard** (`/clustering`): Sweep charts for Silhouette and Davies-Bouldin ($k=2..20$) and profile inspections.
-6. **SHAP Explainability** (`/explainability`): Global feature ranking, modality weight pie chart, and correlation disclosures.
-7. **Research Experiments** (`/experiments`): 98-experiment provenance catalog with audit metadata inspector.
-8. **Reports & Exports** (`/reports`): Print-ready PDF report generator and CSV/JSON export utility.
-9. **Settings & Compliance** (`/settings`): API latency monitor, 21 model schemas, and Bureau of Indian Standards (IS 19000:2022) regulatory guidelines.
+The web client is built with React 18, TypeScript, Vite, and Tailwind CSS with a clean, academic student-developer interface:
+1. **Overview Dashboard** (`/dashboard`): Landing overview with real-time empirical KPIs, class distributions, and feature progression charts.
+2. **Product Checker** (`/product-checker`): Direct product evaluation with model selector, calibrated fake probability, 0–100 risk score, risk tier, trust-adjusted rating, and TreeSHAP top contributing features.
+3. **Model Comparison** (`/model-comparison`): Benchmark leaderboard comparing classifiers across accuracy, precision, recall, fake-class F1, and ROC-AUC with 3 filters (Algorithm, Feature Group, Protocol), F1 bar chart, and CSV export.
+4. **Network Analysis** (`/network-analysis`): Interactive bipartite graph visualization distinguishing reviewer and product nodes, node inspector, PageRank, weighted degree, clustering coefficient, and eigenvector centrality.
+5. **Clustering & Explainability** (`/clustering-explainability`): Two simple tabs unifying unsupervised K-Means sweep analysis (optimal $k=2$, silhouette score, cluster size profiles) and TreeSHAP global feature attributions across review, network, and image modalities.
+6. **Reports & Exports** (`/reports`): Academic PDF report generator using `jsPDF` and `jspdf-autotable` producing genuine selectable-text PDF audit reports (Product Prediction Report, Model Comparison Report, Project Summary Report) along with CSV and JSON data exports.
 
 ---
 

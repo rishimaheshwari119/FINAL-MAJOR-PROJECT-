@@ -3,8 +3,10 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
 import { DashboardPage } from './pages/Dashboard';
 import { ProductCheckerPage } from './pages/ProductChecker';
-import { ModelAnalysisPage } from './pages/ModelAnalysis';
+import { ModelComparisonPage } from './pages/ModelComparison';
 import { NetworkAnalysisPage } from './pages/NetworkAnalysis';
+import { ClusteringExplainabilityPage } from './pages/ClusteringExplainability';
+import { ReportsPage } from './pages/Reports';
 
 export const routes = [
   {
@@ -24,25 +26,33 @@ export const routes = [
         element: <ProductCheckerPage />,
       },
       {
-        path: 'model-analysis',
-        element: <ModelAnalysisPage />,
+        path: 'model-comparison',
+        element: <ModelComparisonPage />,
       },
       {
         path: 'network-analysis',
         element: <NetworkAnalysisPage />,
       },
+      {
+        path: 'clustering-explainability',
+        element: <ClusteringExplainabilityPage />,
+      },
+      {
+        path: 'reports',
+        element: <ReportsPage />,
+      },
       // Legacy redirects to maintain compatibility
       {
-        path: 'model-comparison',
-        element: <Navigate to="/model-analysis" replace />,
+        path: 'model-analysis',
+        element: <Navigate to="/model-comparison" replace />,
       },
       {
         path: 'clustering',
-        element: <Navigate to="/model-analysis" replace />,
+        element: <Navigate to="/clustering-explainability" replace />,
       },
       {
         path: 'explainability',
-        element: <Navigate to="/model-analysis" replace />,
+        element: <Navigate to="/clustering-explainability" replace />,
       },
       {
         path: 'network-explorer',
@@ -50,11 +60,7 @@ export const routes = [
       },
       {
         path: 'experiments',
-        element: <Navigate to="/model-analysis" replace />,
-      },
-      {
-        path: 'reports',
-        element: <Navigate to="/dashboard" replace />,
+        element: <Navigate to="/model-comparison" replace />,
       },
       {
         path: 'settings',

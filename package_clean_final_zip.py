@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
 Canonical Final Packaging Script for Fake Review Detection Project.
-Produces: MAJOR_PROJECT_CLEAN_FINAL.zip
+Produces: MAJOR_PROJECT_FINAL_UI.zip
 
 Includes:
 - src/ (FastAPI backend, ML pipelines, graph models, evaluation, explainability)
 - tests/ (Full backend pytest suite - 37 tests)
-- frontend/ (Clean 4-page React 18 / TypeScript / Vite source code and tests)
+- frontend/ (Clean 6-page React 18 / TypeScript / Vite source code, tests, and PDF report generator)
 - docs/ (Architecture, API contracts, model registries)
 - configs/
 - scripts/ (verify_model_registry.py, generate_test_report.py, capture_screenshots.py)
 - outputs/models/ (All 21 registered serialized model pipelines)
 - outputs/experiments/ (All empirical CSV benchmarks, cluster summaries, SHAP rankings)
-- outputs/screenshots/ (Live screenshots of the 4 simplified application pages)
+- outputs/screenshots/ (Live screenshots of the 6 application pages)
 - data/ (Reference datasets)
 - start_application.sh (Unified full-stack launcher)
 - Root documentation (README.md, SETUP_GUIDE.md, API_DOCUMENTATION.md, DATASET_SETUP.md, Dockerfile, etc.)
@@ -23,7 +23,7 @@ import zipfile
 from pathlib import Path
 
 root_dir = Path(".").resolve()
-zip_name = "MAJOR_PROJECT_CLEAN_FINAL.zip"
+zip_name = "MAJOR_PROJECT_FINAL_UI.zip"
 zip_path = root_dir / zip_name
 
 EXCLUDE_DIRS = {
@@ -81,6 +81,12 @@ with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         file_count += 1
         total_uncompressed_bytes += file_size
 
+# Test zip integrity
+with zipfile.ZipFile(zip_path, "r") as zf:
+    corrupt = zf.testzip()
+    if corrupt:
+        raise ValueError(f"Corrupt file in zip: {corrupt}")
+
 zip_size_bytes = zip_path.stat().st_size
 sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
 
@@ -90,4 +96,5 @@ print(f"  - Total files included: {file_count}")
 print(f"  - Total uncompressed size: {total_uncompressed_bytes / (1024*1024):.2f} MB")
 print(f"  - Final ZIP archive size: {zip_size_bytes / (1024*1024):.2f} MB")
 print(f"  - SHA-256 Checksum: {sha256}")
+print(f"  - Archive Integrity Test: PASSED")
 print("=" * 60)

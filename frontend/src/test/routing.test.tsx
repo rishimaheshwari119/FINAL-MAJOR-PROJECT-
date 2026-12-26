@@ -35,12 +35,14 @@ describe('App Root and Navigation Flow', () => {
     expect(screen.getByText(/v2.1.0 • Rishi Maheshwari/i)).toBeInTheDocument();
   });
 
-  it('renders exactly the four core navigation links in sidebar', () => {
+  it('renders exactly the six navigation links in sidebar', () => {
     renderTestApp();
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
     expect(screen.getByText('Product Checker')).toBeInTheDocument();
-    expect(screen.getByText('Model Analysis')).toBeInTheDocument();
+    expect(screen.getByText('Model Comparison')).toBeInTheDocument();
     expect(screen.getByText('Network Analysis')).toBeInTheDocument();
+    expect(screen.getByText('Clustering & Explainability')).toBeInTheDocument();
+    expect(screen.getByText('Reports & Exports')).toBeInTheDocument();
   });
 
   it('navigates cleanly to Product Checker', () => {
@@ -49,16 +51,25 @@ describe('App Root and Navigation Flow', () => {
     expect(screen.getByText('Check Product')).toBeInTheDocument();
   });
 
-  it('navigates cleanly to Model Analysis', () => {
-    renderTestApp('/model-analysis');
-    expect(screen.getByText('Machine Learning & Anomaly Analysis')).toBeInTheDocument();
-    expect(screen.getByText('Model Comparison')).toBeInTheDocument();
-    expect(screen.getByText('Clustering')).toBeInTheDocument();
-    expect(screen.getByText('SHAP Explainability')).toBeInTheDocument();
+  it('navigates cleanly to Model Comparison', () => {
+    renderTestApp('/model-comparison');
+    expect(screen.getByText('Machine Learning Model Comparison')).toBeInTheDocument();
+    expect(screen.getByText('Export CSV')).toBeInTheDocument();
   });
 
   it('navigates cleanly to Network Analysis', () => {
     renderTestApp('/network-analysis');
     expect(screen.getByText('Reviewer-Product Network Analysis')).toBeInTheDocument();
+  });
+
+  it('navigates cleanly to Clustering & Explainability', () => {
+    renderTestApp('/clustering-explainability');
+    expect(screen.getByText('Clustering & SHAP Explainability')).toBeInTheDocument();
+  });
+
+  it('navigates cleanly to Reports & Exports', () => {
+    renderTestApp('/reports');
+    expect(screen.getByText('Academic Reports & Document Exports')).toBeInTheDocument();
+    expect(screen.getByText(/Product Prediction Audit Report/i)).toBeInTheDocument();
   });
 });

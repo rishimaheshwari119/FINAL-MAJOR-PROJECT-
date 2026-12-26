@@ -51,3 +51,4 @@ When testing the **Product Checker** (`/product-checker`), use these verified Pr
 
 3. **Product Image Cosine Similarities (12 Features)**:
    `min_sim`, `max_sim`, `mean_sim`, `std_sim`, `min_sim_review`, `max_sim_review`, `mean_sim_review`, `std_sim_review`, `min_sim_product`, `max_sim_product`, `mean_sim_product`, `std_sim_product`.
+
