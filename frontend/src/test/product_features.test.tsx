@@ -9,6 +9,7 @@ import { ModelVotes } from '../components/ModelVotes';
 import { WhatIf } from '../components/WhatIf';
 import { BulkCheckPage } from '../pages/BulkCheck';
 import { CompareProductsPage } from '../pages/CompareProducts';
+import { ReviewerGroupsPage } from '../pages/ReviewerGroups';
 import { ModelMistakesPage } from '../pages/ModelMistakes';
 import { FeatureEffect, PredictionResponse, ProductDetails } from '../types';
 
@@ -99,5 +100,29 @@ describe('model names', () => {
     expect(modelLabel('network_only_stacking')).toBe('Stacking (network only)');
     expect(modelLabel('tuned_lightgbm')).toBe('LightGBM, tuned (all features)');
     expect(modelLabel('something_new')).toBe('something_new');
+  });
+});
+
+describe('ReviewerGroupsPage', () => {
+  const group = (group_id: number, flagged: boolean, copied_text = 0) => ({
+    group_id, flagged, copied_text, score: flagged ? 95 : 40, members: 2, targets: 1, brands: 1, first_review: '2016-06',
+    last_review: '2016-06', median_spread_days: 3, signals: { extreme: 1 }, five_star: 1, one_star: 0, verified: 0,
+    reviews: [{ reviewer: 1, product: 1, rating: 5, date: '2016-06-01' }, { reviewer: 2, product: 1, rating: 5, date: '2016-06-04' }],
+  });
+
+  it('lists suspicious groups first and shows the others on request', async () => {
+    vi.spyOn(api, 'getReviewerGroups').mockResolvedValue({
+      source: 'Test', reviews: 1000, reviewers: 900, products: 50, flag_score: 70, flag_copied: 0.25, signals: { extreme: '' },
+      groups: [group(1, true), group(2, false), group(3, true, 0.6)], shuffled: { runs: 10, groups: 1, flagged: 0, highest_score: 40 },
+      hidden_test: [{ disguise: 0, hidden_groups: 120, found: 1, flagged: 0.9 }], behaviour: [],
+    });
+    show(<ReviewerGroupsPage />);
+    expect(await screen.findByRole('region', { name: 'Group 1' })).toHaveTextContent('2016-06-04');
+    expect(screen.queryByRole('button', { name: /Group 2/ })).toBeNull();
+    fireEvent.click(screen.getByText('Show all 3 groups'));
+    fireEvent.click(screen.getByRole('button', { name: /Group 2/ }));
+    expect(screen.getByRole('region', { name: 'Group 2' })).toHaveTextContent('Not flagged');
+    fireEvent.click(screen.getByRole('button', { name: /Group 3/ }));
+    expect(screen.getByRole('region', { name: 'Group 3' })).toHaveTextContent('60% of their reviews use exactly the same words');
   });
 });

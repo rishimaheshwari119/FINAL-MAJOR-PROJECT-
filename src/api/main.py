@@ -561,6 +561,21 @@ def predict_bulk(payload: BulkInput):
     return {"model_name": DEFAULT_MODEL, "results": results, "skipped": skipped}
 
 
+# Reviewer groups
+@app.get("/groups")
+@lru_cache(maxsize=1)
+def get_reviewer_groups():
+    """Groups of reviewers with extreme ratings for the same products, found by run_reviewer_groups.py."""
+    path = EXPERIMENT_DIR / "REVIEWER_GROUPS.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="No groups yet. Run src/experiments/run_reviewer_groups.py first.")
+    return {
+        **json.loads(path.read_text()),
+        "hidden_test": to_records(read_results("REVIEWER_GROUP_TEST.csv")),
+        "behaviour": to_records(read_results("REVIEWER_GROUP_BEHAVIOUR.csv")),
+    }
+
+
 # Error analysis
 @app.get("/errors/summary")
 @lru_cache(maxsize=1)

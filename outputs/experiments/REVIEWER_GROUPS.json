@@ -1,0 +1,3334 @@
+{
+ "source": "Amazon Reviews 2023, All Beauty (McAuley Lab, UCSD)",
+ "reviews": 693929,
+ "reviewers": 631986,
+ "products": 112565,
+ "flag_score": 70,
+ "flag_copied": 0.25,
+ "signals": {
+  "extreme": "Share of the group's reviews of its targets that give 5 or 1 star",
+  "together": "Share written within 14 days of another member's review of the same product",
+  "coverage": "Share of member-target pairs that have a review",
+  "focus": "Share of everything the members wrote that is about the targets"
+ },
+ "groups": [
+  {
+   "group_id": 1,
+   "score": 100.0,
+   "flagged": true,
+   "members": 6,
+   "targets": 3,
+   "brands": 2,
+   "first_review": "2016-06",
+   "last_review": "2016-06",
+   "median_spread_days": 3.3,
+   "signals": {
+    "extreme": 1.0,
+    "together": 1.0,
+    "coverage": 1.0,
+    "focus": 1.0
+   },
+   "five_star": 1.0,
+   "one_star": 0.0,
+   "verified": 0.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-06-03"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-06-04"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-06-06"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-06-06"
+    },
+    {
+     "reviewer": 5,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-06-06"
+    },
+    {
+     "reviewer": 6,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-06-07"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-06-13"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-13"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-14"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-06-14"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-06-15"
+    },
+    {
+     "reviewer": 6,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-06-15"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-15"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-15"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-06-16"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-16"
+    },
+    {
+     "reviewer": 5,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-17"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-06-17"
+    }
+   ]
+  },
+  {
+   "group_id": 2,
+   "score": 97.9,
+   "flagged": true,
+   "members": 6,
+   "targets": 4,
+   "brands": 1,
+   "first_review": "2017-09",
+   "last_review": "2019-01",
+   "median_spread_days": 14.2,
+   "signals": {
+    "extreme": 1.0,
+    "together": 1.0,
+    "coverage": 0.917,
+    "focus": 1.0
+   },
+   "five_star": 1.0,
+   "one_star": 0.0,
+   "verified": 1.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-09-01"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-09-01"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-09-03"
+    },
+    {
+     "reviewer": 5,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-09-03"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-09-05"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-09-06"
+    },
+    {
+     "reviewer": 5,
+     "product": 2,
+     "rating": 5,
+     "date": "2018-05-18"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 5,
+     "date": "2018-05-30"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 5,
+     "date": "2018-06-07"
+    },
+    {
+     "reviewer": 6,
+     "product": 2,
+     "rating": 5,
+     "date": "2018-06-12"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2018-06-16"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2018-06-29"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2018-08-03"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 5,
+     "date": "2018-08-05"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2018-08-14"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2018-08-16"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 5,
+     "date": "2018-08-22"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2019-01-02"
+    },
+    {
+     "reviewer": 4,
+     "product": 4,
+     "rating": 5,
+     "date": "2019-01-03"
+    },
+    {
+     "reviewer": 6,
+     "product": 4,
+     "rating": 5,
+     "date": "2019-01-03"
+    },
+    {
+     "reviewer": 3,
+     "product": 4,
+     "rating": 5,
+     "date": "2019-01-06"
+    },
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 5,
+     "date": "2019-01-11"
+    }
+   ]
+  },
+  {
+   "group_id": 3,
+   "score": 95.8,
+   "flagged": true,
+   "members": 6,
+   "targets": 3,
+   "brands": 2,
+   "first_review": "2015-02",
+   "last_review": "2015-02",
+   "median_spread_days": 4.0,
+   "signals": {
+    "extreme": 0.833,
+    "together": 1.0,
+    "coverage": 1.0,
+    "focus": 1.0
+   },
+   "five_star": 0.833,
+   "one_star": 0.0,
+   "verified": 0.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2015-02-13"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 5,
+     "date": "2015-02-13"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 4,
+     "date": "2015-02-14"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 4,
+     "date": "2015-02-14"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 4,
+     "date": "2015-02-14"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2015-02-16"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-02-16"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2015-02-16"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-02-16"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 5,
+     "date": "2015-02-16"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 5,
+     "date": "2015-02-16"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-02-16"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-02-17"
+    },
+    {
+     "reviewer": 5,
+     "product": 2,
+     "rating": 5,
+     "date": "2015-02-17"
+    },
+    {
+     "reviewer": 5,
+     "product": 1,
+     "rating": 5,
+     "date": "2015-02-17"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 5,
+     "date": "2015-02-17"
+    },
+    {
+     "reviewer": 6,
+     "product": 2,
+     "rating": 5,
+     "date": "2015-02-18"
+    },
+    {
+     "reviewer": 6,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-02-18"
+    }
+   ]
+  },
+  {
+   "group_id": 4,
+   "score": 85.9,
+   "flagged": true,
+   "members": 5,
+   "targets": 4,
+   "brands": 1,
+   "first_review": "2016-01",
+   "last_review": "2016-03",
+   "median_spread_days": 22.1,
+   "signals": {
+    "extreme": 1.0,
+    "together": 0.875,
+    "coverage": 0.8,
+    "focus": 0.762
+   },
+   "five_star": 1.0,
+   "one_star": 0.0,
+   "verified": 0.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-01-15"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-02-03"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-02-03"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-02-03"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-02-03"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-02-14"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-02-15"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-02-15"
+    },
+    {
+     "reviewer": 4,
+     "product": 4,
+     "rating": 5,
+     "date": "2016-02-17"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-02-17"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-02-17"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2016-02-20"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-02-20"
+    },
+    {
+     "reviewer": 5,
+     "product": 4,
+     "rating": 5,
+     "date": "2016-02-26"
+    },
+    {
+     "reviewer": 5,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-02-26"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-03-14"
+    }
+   ]
+  },
+  {
+   "group_id": 5,
+   "score": 77.2,
+   "flagged": true,
+   "members": 3,
+   "targets": 4,
+   "brands": 0,
+   "first_review": "2017-05",
+   "last_review": "2018-03",
+   "median_spread_days": 147.0,
+   "signals": {
+    "extreme": 1.0,
+    "together": 0.167,
+    "coverage": 1.0,
+    "focus": 0.923
+   },
+   "five_star": 1.0,
+   "one_star": 0.0,
+   "verified": 1.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2017-05-16"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2017-05-19"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2017-08-18"
+    },
+    {
+     "reviewer": 3,
+     "product": 4,
+     "rating": 5,
+     "date": "2017-08-21"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2017-08-21"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-11-23"
+    },
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 5,
+     "date": "2018-02-13"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2018-02-13"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2018-02-13"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 5,
+     "date": "2018-03-03"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2018-03-03"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2018-03-03"
+    }
+   ]
+  },
+  {
+   "group_id": 6,
+   "score": 75.0,
+   "flagged": true,
+   "members": 4,
+   "targets": 3,
+   "brands": 1,
+   "first_review": "2016-10",
+   "last_review": "2017-06",
+   "median_spread_days": 232.2,
+   "signals": {
+    "extreme": 1.0,
+    "together": 0.0,
+    "coverage": 1.0,
+    "focus": 1.0
+   },
+   "five_star": 1.0,
+   "one_star": 0.0,
+   "verified": 0.75,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-10-20"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-11-05"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-11-05"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-11-05"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-12-05"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-12-05"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-12-05"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 5,
+     "date": "2017-01-03"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2017-01-03"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 5,
+     "date": "2017-06-26"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-06-26"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 5,
+     "date": "2017-06-26"
+    }
+   ]
+  },
+  {
+   "group_id": 7,
+   "score": 73.0,
+   "flagged": true,
+   "members": 6,
+   "targets": 4,
+   "brands": 1,
+   "first_review": "2015-10",
+   "last_review": "2016-11",
+   "median_spread_days": 161.5,
+   "signals": {
+    "extreme": 0.789,
+    "together": 0.579,
+    "coverage": 0.792,
+    "focus": 0.76
+   },
+   "five_star": 0.789,
+   "one_star": 0.0,
+   "verified": 0.158,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 5,
+     "date": "2015-10-06"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-04-29"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-05-02"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-05-11"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-05-28"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-04"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-06-07"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-07"
+    },
+    {
+     "reviewer": 5,
+     "product": 4,
+     "rating": 5,
+     "date": "2016-06-13"
+    },
+    {
+     "reviewer": 5,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-13"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-06-13"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-07-07"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 4,
+     "date": "2016-07-07"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2016-07-12"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 3,
+     "date": "2016-08-05"
+    },
+    {
+     "reviewer": 6,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-09-22"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-10-29"
+    },
+    {
+     "reviewer": 6,
+     "product": 3,
+     "rating": 3,
+     "date": "2016-11-08"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 4,
+     "date": "2016-11-10"
+    }
+   ]
+  },
+  {
+   "group_id": 8,
+   "score": 69.2,
+   "flagged": false,
+   "members": 3,
+   "targets": 4,
+   "brands": 4,
+   "first_review": "2015-02",
+   "last_review": "2015-08",
+   "median_spread_days": 28.6,
+   "signals": {
+    "extreme": 0.7,
+    "together": 0.4,
+    "coverage": 0.833,
+    "focus": 0.833
+   },
+   "five_star": 0.7,
+   "one_star": 0.0,
+   "verified": 0.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 3,
+     "date": "2015-02-28"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2015-03-03"
+    },
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 5,
+     "date": "2015-03-07"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-03-20"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-03-24"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2015-03-24"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2015-04-09"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 4,
+     "date": "2015-04-23"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2015-04-23"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 3,
+     "date": "2015-08-31"
+    }
+   ]
+  },
+  {
+   "group_id": 9,
+   "score": 63.3,
+   "flagged": false,
+   "members": 4,
+   "targets": 4,
+   "brands": 4,
+   "first_review": "2015-12",
+   "last_review": "2016-10",
+   "median_spread_days": 117.8,
+   "signals": {
+    "extreme": 0.615,
+    "together": 0.538,
+    "coverage": 0.812,
+    "focus": 0.565
+   },
+   "five_star": 0.615,
+   "one_star": 0.0,
+   "verified": 0.231,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-12-07"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2015-12-15"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 4,
+     "date": "2016-03-28"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 4,
+     "date": "2016-04-13"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2016-04-14"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2016-06-01"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-06"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 4,
+     "date": "2016-06-19"
+    },
+    {
+     "reviewer": 3,
+     "product": 4,
+     "rating": 3,
+     "date": "2016-06-19"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-06-28"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 5,
+     "date": "2016-09-25"
+    },
+    {
+     "reviewer": 4,
+     "product": 4,
+     "rating": 4,
+     "date": "2016-09-27"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 5,
+     "date": "2016-10-02"
+    }
+   ]
+  },
+  {
+   "group_id": 10,
+   "score": 58.2,
+   "flagged": false,
+   "members": 3,
+   "targets": 5,
+   "brands": 4,
+   "first_review": "2017-04",
+   "last_review": "2019-03",
+   "median_spread_days": 167.0,
+   "signals": {
+    "extreme": 0.909,
+    "together": 0.0,
+    "coverage": 0.733,
+    "focus": 0.688
+   },
+   "five_star": 0.909,
+   "one_star": 0.0,
+   "verified": 1.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2017-04-25"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 4,
+     "date": "2017-07-03"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-08-29"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2017-09-12"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2017-12-17"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2018-03-16"
+    },
+    {
+     "reviewer": 1,
+     "product": 5,
+     "rating": 5,
+     "date": "2018-03-16"
+    },
+    {
+     "reviewer": 3,
+     "product": 5,
+     "rating": 5,
+     "date": "2018-04-23"
+    },
+    {
+     "reviewer": 3,
+     "product": 4,
+     "rating": 5,
+     "date": "2018-04-23"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2018-07-01"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 5,
+     "date": "2019-03-24"
+    }
+   ]
+  },
+  {
+   "group_id": 11,
+   "score": 56.8,
+   "flagged": true,
+   "members": 9,
+   "targets": 53,
+   "brands": 46,
+   "first_review": "2020-11",
+   "last_review": "2023-02",
+   "median_spread_days": 0.0,
+   "signals": {
+    "extreme": 0.707,
+    "together": 0.78,
+    "coverage": 0.258,
+    "focus": 0.526
+   },
+   "five_star": 0.707,
+   "one_star": 0.0,
+   "verified": 0.0,
+   "copied_text": 0.683,
+   "reviews": [
+    {
+     "reviewer": 4,
+     "product": 4,
+     "rating": 5,
+     "date": "2021-01-30"
+    },
+    {
+     "reviewer": 3,
+     "product": 6,
+     "rating": 5,
+     "date": "2021-02-18"
+    },
+    {
+     "reviewer": 3,
+     "product": 5,
+     "rating": 5,
+     "date": "2021-02-21"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2021-04-07"
+    },
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 5,
+     "date": "2021-04-07"
+    },
+    {
+     "reviewer": 3,
+     "product": 8,
+     "rating": 5,
+     "date": "2021-05-05"
+    },
+    {
+     "reviewer": 1,
+     "product": 6,
+     "rating": 5,
+     "date": "2021-05-07"
+    },
+    {
+     "reviewer": 2,
+     "product": 6,
+     "rating": 5,
+     "date": "2021-05-07"
+    },
+    {
+     "reviewer": 4,
+     "product": 7,
+     "rating": 5,
+     "date": "2021-05-20"
+    },
+    {
+     "reviewer": 5,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-06-08"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 5,
+     "date": "2021-06-21"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2021-07-13"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2021-07-13"
+    },
+    {
+     "reviewer": 1,
+     "product": 8,
+     "rating": 5,
+     "date": "2021-07-23"
+    },
+    {
+     "reviewer": 2,
+     "product": 8,
+     "rating": 5,
+     "date": "2021-07-23"
+    },
+    {
+     "reviewer": 2,
+     "product": 5,
+     "rating": 4,
+     "date": "2021-07-29"
+    },
+    {
+     "reviewer": 1,
+     "product": 5,
+     "rating": 4,
+     "date": "2021-07-29"
+    },
+    {
+     "reviewer": 3,
+     "product": 9,
+     "rating": 5,
+     "date": "2021-08-11"
+    },
+    {
+     "reviewer": 1,
+     "product": 12,
+     "rating": 4,
+     "date": "2021-08-26"
+    },
+    {
+     "reviewer": 2,
+     "product": 12,
+     "rating": 4,
+     "date": "2021-08-26"
+    },
+    {
+     "reviewer": 5,
+     "product": 12,
+     "rating": 5,
+     "date": "2021-09-10"
+    },
+    {
+     "reviewer": 4,
+     "product": 10,
+     "rating": 4,
+     "date": "2021-09-19"
+    },
+    {
+     "reviewer": 2,
+     "product": 10,
+     "rating": 5,
+     "date": "2021-10-14"
+    },
+    {
+     "reviewer": 1,
+     "product": 10,
+     "rating": 5,
+     "date": "2021-10-14"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-11-10"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-11-10"
+    },
+    {
+     "reviewer": 1,
+     "product": 9,
+     "rating": 5,
+     "date": "2022-02-15"
+    },
+    {
+     "reviewer": 2,
+     "product": 9,
+     "rating": 5,
+     "date": "2022-02-15"
+    },
+    {
+     "reviewer": 1,
+     "product": 7,
+     "rating": 4,
+     "date": "2022-03-04"
+    },
+    {
+     "reviewer": 2,
+     "product": 7,
+     "rating": 4,
+     "date": "2022-03-04"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-03-17"
+    },
+    {
+     "reviewer": 6,
+     "product": 11,
+     "rating": 5,
+     "date": "2022-04-01"
+    },
+    {
+     "reviewer": 8,
+     "product": 11,
+     "rating": 5,
+     "date": "2022-05-22"
+    },
+    {
+     "reviewer": 7,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-05-28"
+    },
+    {
+     "reviewer": 7,
+     "product": 11,
+     "rating": 5,
+     "date": "2022-06-14"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-07-16"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-07-16"
+    }
+   ]
+  },
+  {
+   "group_id": 12,
+   "score": 49.3,
+   "flagged": false,
+   "members": 18,
+   "targets": 39,
+   "brands": 33,
+   "first_review": "2021-09",
+   "last_review": "2023-04",
+   "median_spread_days": 20.0,
+   "signals": {
+    "extreme": 0.667,
+    "together": 0.704,
+    "coverage": 0.154,
+    "focus": 0.446
+   },
+   "five_star": 0.657,
+   "one_star": 0.009,
+   "verified": 0.028,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 9,
+     "product": 7,
+     "rating": 3,
+     "date": "2021-09-23"
+    },
+    {
+     "reviewer": 1,
+     "product": 7,
+     "rating": 2,
+     "date": "2021-10-01"
+    },
+    {
+     "reviewer": 5,
+     "product": 7,
+     "rating": 3,
+     "date": "2021-11-18"
+    },
+    {
+     "reviewer": 9,
+     "product": 8,
+     "rating": 5,
+     "date": "2021-11-27"
+    },
+    {
+     "reviewer": 5,
+     "product": 8,
+     "rating": 4,
+     "date": "2021-11-28"
+    },
+    {
+     "reviewer": 1,
+     "product": 8,
+     "rating": 5,
+     "date": "2022-02-03"
+    },
+    {
+     "reviewer": 10,
+     "product": 9,
+     "rating": 4,
+     "date": "2022-03-06"
+    },
+    {
+     "reviewer": 4,
+     "product": 9,
+     "rating": 5,
+     "date": "2022-03-10"
+    },
+    {
+     "reviewer": 6,
+     "product": 9,
+     "rating": 5,
+     "date": "2022-03-23"
+    },
+    {
+     "reviewer": 4,
+     "product": 12,
+     "rating": 5,
+     "date": "2022-03-24"
+    },
+    {
+     "reviewer": 2,
+     "product": 12,
+     "rating": 5,
+     "date": "2022-03-24"
+    },
+    {
+     "reviewer": 11,
+     "product": 12,
+     "rating": 2,
+     "date": "2022-04-02"
+    },
+    {
+     "reviewer": 4,
+     "product": 11,
+     "rating": 5,
+     "date": "2022-04-30"
+    },
+    {
+     "reviewer": 10,
+     "product": 11,
+     "rating": 3,
+     "date": "2022-05-01"
+    },
+    {
+     "reviewer": 1,
+     "product": 11,
+     "rating": 5,
+     "date": "2022-05-03"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2022-05-11"
+    },
+    {
+     "reviewer": 12,
+     "product": 3,
+     "rating": 5,
+     "date": "2022-05-13"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2022-05-14"
+    },
+    {
+     "reviewer": 1,
+     "product": 10,
+     "rating": 5,
+     "date": "2022-05-19"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 4,
+     "date": "2022-05-23"
+    },
+    {
+     "reviewer": 6,
+     "product": 3,
+     "rating": 5,
+     "date": "2022-05-27"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-07-10"
+    },
+    {
+     "reviewer": 7,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-07-11"
+    },
+    {
+     "reviewer": 6,
+     "product": 10,
+     "rating": 5,
+     "date": "2022-07-11"
+    },
+    {
+     "reviewer": 5,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-07-16"
+    },
+    {
+     "reviewer": 11,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-07-17"
+    },
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 5,
+     "date": "2022-07-21"
+    },
+    {
+     "reviewer": 2,
+     "product": 5,
+     "rating": 5,
+     "date": "2022-07-23"
+    },
+    {
+     "reviewer": 7,
+     "product": 2,
+     "rating": 3,
+     "date": "2022-07-26"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 2,
+     "date": "2022-07-26"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-08-01"
+    },
+    {
+     "reviewer": 3,
+     "product": 4,
+     "rating": 5,
+     "date": "2022-08-10"
+    },
+    {
+     "reviewer": 3,
+     "product": 5,
+     "rating": 5,
+     "date": "2022-08-10"
+    },
+    {
+     "reviewer": 12,
+     "product": 10,
+     "rating": 4,
+     "date": "2022-08-13"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2022-08-19"
+    },
+    {
+     "reviewer": 8,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-08-22"
+    },
+    {
+     "reviewer": 8,
+     "product": 5,
+     "rating": 4,
+     "date": "2022-08-22"
+    },
+    {
+     "reviewer": 8,
+     "product": 4,
+     "rating": 4,
+     "date": "2022-08-22"
+    },
+    {
+     "reviewer": 2,
+     "product": 6,
+     "rating": 5,
+     "date": "2022-08-29"
+    },
+    {
+     "reviewer": 7,
+     "product": 6,
+     "rating": 5,
+     "date": "2022-09-01"
+    },
+    {
+     "reviewer": 3,
+     "product": 6,
+     "rating": 5,
+     "date": "2022-09-27"
+    }
+   ]
+  },
+  {
+   "group_id": 13,
+   "score": 46.4,
+   "flagged": false,
+   "members": 94,
+   "targets": 413,
+   "brands": 329,
+   "first_review": "2014-07",
+   "last_review": "2023-02",
+   "median_spread_days": 29.8,
+   "signals": {
+    "extreme": 0.527,
+    "together": 0.634,
+    "coverage": 0.034,
+    "focus": 0.659
+   },
+   "five_star": 0.51,
+   "one_star": 0.017,
+   "verified": 0.001,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 4,
+     "product": 6,
+     "rating": 4,
+     "date": "2020-03-01"
+    },
+    {
+     "reviewer": 1,
+     "product": 6,
+     "rating": 4,
+     "date": "2020-03-07"
+    },
+    {
+     "reviewer": 5,
+     "product": 6,
+     "rating": 4,
+     "date": "2020-03-11"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 4,
+     "date": "2020-04-04"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-04-07"
+    },
+    {
+     "reviewer": 2,
+     "product": 6,
+     "rating": 4,
+     "date": "2020-04-17"
+    },
+    {
+     "reviewer": 6,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-04-22"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-04-30"
+    },
+    {
+     "reviewer": 2,
+     "product": 10,
+     "rating": 4,
+     "date": "2020-06-15"
+    },
+    {
+     "reviewer": 1,
+     "product": 10,
+     "rating": 2,
+     "date": "2020-06-15"
+    },
+    {
+     "reviewer": 7,
+     "product": 10,
+     "rating": 5,
+     "date": "2020-06-17"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2020-07-01"
+    },
+    {
+     "reviewer": 1,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-07-01"
+    },
+    {
+     "reviewer": 2,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-07-05"
+    },
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 5,
+     "date": "2020-07-05"
+    },
+    {
+     "reviewer": 8,
+     "product": 4,
+     "rating": 5,
+     "date": "2020-07-07"
+    },
+    {
+     "reviewer": 8,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-07-18"
+    },
+    {
+     "reviewer": 9,
+     "product": 4,
+     "rating": 4,
+     "date": "2020-07-25"
+    },
+    {
+     "reviewer": 10,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-07-28"
+    },
+    {
+     "reviewer": 11,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-07-30"
+    },
+    {
+     "reviewer": 10,
+     "product": 4,
+     "rating": 1,
+     "date": "2020-08-03"
+    },
+    {
+     "reviewer": 6,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-08-07"
+    },
+    {
+     "reviewer": 6,
+     "product": 4,
+     "rating": 4,
+     "date": "2020-08-07"
+    },
+    {
+     "reviewer": 2,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-08-14"
+    },
+    {
+     "reviewer": 1,
+     "product": 7,
+     "rating": 3,
+     "date": "2020-08-17"
+    },
+    {
+     "reviewer": 3,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-08-20"
+    },
+    {
+     "reviewer": 12,
+     "product": 5,
+     "rating": 4,
+     "date": "2020-08-20"
+    },
+    {
+     "reviewer": 9,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-08-21"
+    },
+    {
+     "reviewer": 12,
+     "product": 4,
+     "rating": 3,
+     "date": "2020-08-23"
+    },
+    {
+     "reviewer": 5,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-09-13"
+    },
+    {
+     "reviewer": 9,
+     "product": 11,
+     "rating": 5,
+     "date": "2020-09-14"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 4,
+     "date": "2020-10-23"
+    },
+    {
+     "reviewer": 12,
+     "product": 1,
+     "rating": 4,
+     "date": "2020-10-29"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 4,
+     "date": "2020-11-01"
+    },
+    {
+     "reviewer": 2,
+     "product": 9,
+     "rating": 5,
+     "date": "2020-11-04"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 4,
+     "date": "2020-11-05"
+    },
+    {
+     "reviewer": 10,
+     "product": 1,
+     "rating": 5,
+     "date": "2020-11-05"
+    },
+    {
+     "reviewer": 3,
+     "product": 9,
+     "rating": 5,
+     "date": "2020-11-08"
+    },
+    {
+     "reviewer": 3,
+     "product": 8,
+     "rating": 4,
+     "date": "2020-11-11"
+    },
+    {
+     "reviewer": 11,
+     "product": 1,
+     "rating": 5,
+     "date": "2020-11-16"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 4,
+     "date": "2020-11-19"
+    },
+    {
+     "reviewer": 2,
+     "product": 8,
+     "rating": 5,
+     "date": "2020-11-21"
+    },
+    {
+     "reviewer": 7,
+     "product": 2,
+     "rating": 5,
+     "date": "2020-11-27"
+    },
+    {
+     "reviewer": 1,
+     "product": 8,
+     "rating": 5,
+     "date": "2020-11-29"
+    },
+    {
+     "reviewer": 11,
+     "product": 2,
+     "rating": 5,
+     "date": "2020-12-02"
+    },
+    {
+     "reviewer": 7,
+     "product": 8,
+     "rating": 4,
+     "date": "2020-12-11"
+    },
+    {
+     "reviewer": 2,
+     "product": 12,
+     "rating": 4,
+     "date": "2021-01-01"
+    },
+    {
+     "reviewer": 3,
+     "product": 12,
+     "rating": 5,
+     "date": "2021-01-03"
+    },
+    {
+     "reviewer": 1,
+     "product": 11,
+     "rating": 5,
+     "date": "2021-01-23"
+    },
+    {
+     "reviewer": 1,
+     "product": 12,
+     "rating": 5,
+     "date": "2021-06-15"
+    },
+    {
+     "reviewer": 8,
+     "product": 9,
+     "rating": 4,
+     "date": "2021-07-15"
+    }
+   ]
+  },
+  {
+   "group_id": 14,
+   "score": 44.3,
+   "flagged": false,
+   "members": 8,
+   "targets": 17,
+   "brands": 12,
+   "first_review": "2022-04",
+   "last_review": "2023-01",
+   "median_spread_days": 55.9,
+   "signals": {
+    "extreme": 0.6,
+    "together": 0.35,
+    "coverage": 0.294,
+    "focus": 0.526
+   },
+   "five_star": 0.55,
+   "one_star": 0.05,
+   "verified": 0.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 1,
+     "product": 9,
+     "rating": 3,
+     "date": "2022-04-26"
+    },
+    {
+     "reviewer": 3,
+     "product": 8,
+     "rating": 5,
+     "date": "2022-05-09"
+    },
+    {
+     "reviewer": 3,
+     "product": 10,
+     "rating": 5,
+     "date": "2022-05-10"
+    },
+    {
+     "reviewer": 7,
+     "product": 8,
+     "rating": 1,
+     "date": "2022-05-23"
+    },
+    {
+     "reviewer": 2,
+     "product": 7,
+     "rating": 3,
+     "date": "2022-06-13"
+    },
+    {
+     "reviewer": 1,
+     "product": 7,
+     "rating": 3,
+     "date": "2022-07-01"
+    },
+    {
+     "reviewer": 1,
+     "product": 6,
+     "rating": 1,
+     "date": "2022-07-08"
+    },
+    {
+     "reviewer": 3,
+     "product": 6,
+     "rating": 5,
+     "date": "2022-07-21"
+    },
+    {
+     "reviewer": 3,
+     "product": 11,
+     "rating": 4,
+     "date": "2022-07-21"
+    },
+    {
+     "reviewer": 3,
+     "product": 4,
+     "rating": 5,
+     "date": "2022-07-21"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 3,
+     "date": "2022-07-30"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 5,
+     "date": "2022-08-01"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 4,
+     "date": "2022-08-07"
+    },
+    {
+     "reviewer": 4,
+     "product": 9,
+     "rating": 5,
+     "date": "2022-08-09"
+    },
+    {
+     "reviewer": 4,
+     "product": 10,
+     "rating": 4,
+     "date": "2022-08-09"
+    },
+    {
+     "reviewer": 4,
+     "product": 6,
+     "rating": 5,
+     "date": "2022-08-09"
+    },
+    {
+     "reviewer": 5,
+     "product": 2,
+     "rating": 5,
+     "date": "2022-08-24"
+    },
+    {
+     "reviewer": 5,
+     "product": 1,
+     "rating": 4,
+     "date": "2022-08-24"
+    },
+    {
+     "reviewer": 2,
+     "product": 1,
+     "rating": 4,
+     "date": "2022-08-27"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 4,
+     "date": "2022-08-27"
+    },
+    {
+     "reviewer": 5,
+     "product": 12,
+     "rating": 5,
+     "date": "2022-08-31"
+    },
+    {
+     "reviewer": 2,
+     "product": 12,
+     "rating": 3,
+     "date": "2022-09-03"
+    },
+    {
+     "reviewer": 2,
+     "product": 5,
+     "rating": 5,
+     "date": "2022-09-12"
+    },
+    {
+     "reviewer": 1,
+     "product": 5,
+     "rating": 4,
+     "date": "2022-09-14"
+    },
+    {
+     "reviewer": 6,
+     "product": 2,
+     "rating": 5,
+     "date": "2022-09-29"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 5,
+     "date": "2022-09-29"
+    },
+    {
+     "reviewer": 6,
+     "product": 3,
+     "rating": 5,
+     "date": "2022-10-17"
+    },
+    {
+     "reviewer": 7,
+     "product": 11,
+     "rating": 5,
+     "date": "2022-12-04"
+    },
+    {
+     "reviewer": 8,
+     "product": 5,
+     "rating": 5,
+     "date": "2022-12-29"
+    },
+    {
+     "reviewer": 4,
+     "product": 4,
+     "rating": 5,
+     "date": "2023-01-23"
+    }
+   ]
+  },
+  {
+   "group_id": 15,
+   "score": 44.0,
+   "flagged": false,
+   "members": 41,
+   "targets": 175,
+   "brands": 159,
+   "first_review": "2019-01",
+   "last_review": "2022-12",
+   "median_spread_days": 21.3,
+   "signals": {
+    "extreme": 0.597,
+    "together": 0.606,
+    "coverage": 0.063,
+    "focus": 0.495
+   },
+   "five_star": 0.584,
+   "one_star": 0.013,
+   "verified": 0.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 5,
+     "date": "2020-08-08"
+    },
+    {
+     "reviewer": 10,
+     "product": 4,
+     "rating": 4,
+     "date": "2020-08-17"
+    },
+    {
+     "reviewer": 11,
+     "product": 4,
+     "rating": 5,
+     "date": "2020-08-18"
+    },
+    {
+     "reviewer": 3,
+     "product": 12,
+     "rating": 4,
+     "date": "2020-08-28"
+    },
+    {
+     "reviewer": 7,
+     "product": 12,
+     "rating": 5,
+     "date": "2020-09-23"
+    },
+    {
+     "reviewer": 2,
+     "product": 11,
+     "rating": 5,
+     "date": "2020-09-25"
+    },
+    {
+     "reviewer": 4,
+     "product": 12,
+     "rating": 5,
+     "date": "2020-10-07"
+    },
+    {
+     "reviewer": 3,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-10-21"
+    },
+    {
+     "reviewer": 8,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-10-30"
+    },
+    {
+     "reviewer": 5,
+     "product": 6,
+     "rating": 4,
+     "date": "2020-10-31"
+    },
+    {
+     "reviewer": 2,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-11-05"
+    },
+    {
+     "reviewer": 4,
+     "product": 5,
+     "rating": 1,
+     "date": "2020-11-10"
+    },
+    {
+     "reviewer": 7,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-11-16"
+    },
+    {
+     "reviewer": 7,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-11-16"
+    },
+    {
+     "reviewer": 5,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-11-18"
+    },
+    {
+     "reviewer": 6,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-11-21"
+    },
+    {
+     "reviewer": 1,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-11-27"
+    },
+    {
+     "reviewer": 9,
+     "product": 6,
+     "rating": 4,
+     "date": "2020-12-29"
+    },
+    {
+     "reviewer": 12,
+     "product": 5,
+     "rating": 4,
+     "date": "2020-12-29"
+    },
+    {
+     "reviewer": 12,
+     "product": 12,
+     "rating": 4,
+     "date": "2021-01-04"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2021-01-08"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 4,
+     "date": "2021-01-08"
+    },
+    {
+     "reviewer": 8,
+     "product": 3,
+     "rating": 5,
+     "date": "2021-01-10"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 4,
+     "date": "2021-01-12"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 5,
+     "date": "2021-01-15"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 5,
+     "date": "2021-01-20"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 4,
+     "date": "2021-02-22"
+    },
+    {
+     "reviewer": 1,
+     "product": 8,
+     "rating": 4,
+     "date": "2021-02-25"
+    },
+    {
+     "reviewer": 5,
+     "product": 8,
+     "rating": 5,
+     "date": "2021-02-27"
+    },
+    {
+     "reviewer": 9,
+     "product": 1,
+     "rating": 4,
+     "date": "2021-03-20"
+    },
+    {
+     "reviewer": 10,
+     "product": 8,
+     "rating": 4,
+     "date": "2021-05-01"
+    },
+    {
+     "reviewer": 1,
+     "product": 10,
+     "rating": 4,
+     "date": "2021-06-21"
+    },
+    {
+     "reviewer": 6,
+     "product": 9,
+     "rating": 5,
+     "date": "2021-06-29"
+    },
+    {
+     "reviewer": 1,
+     "product": 9,
+     "rating": 4,
+     "date": "2021-06-29"
+    },
+    {
+     "reviewer": 8,
+     "product": 9,
+     "rating": 5,
+     "date": "2021-06-30"
+    },
+    {
+     "reviewer": 2,
+     "product": 10,
+     "rating": 5,
+     "date": "2021-07-09"
+    },
+    {
+     "reviewer": 4,
+     "product": 10,
+     "rating": 4,
+     "date": "2021-07-20"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 3,
+     "date": "2021-09-11"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-09-16"
+    },
+    {
+     "reviewer": 11,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-09-16"
+    },
+    {
+     "reviewer": 9,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-11-02"
+    },
+    {
+     "reviewer": 6,
+     "product": 10,
+     "rating": 5,
+     "date": "2022-05-29"
+    }
+   ]
+  },
+  {
+   "group_id": 16,
+   "score": 41.8,
+   "flagged": false,
+   "members": 43,
+   "targets": 157,
+   "brands": 138,
+   "first_review": "2020-03",
+   "last_review": "2023-02",
+   "median_spread_days": 51.8,
+   "signals": {
+    "extreme": 0.627,
+    "together": 0.503,
+    "coverage": 0.067,
+    "focus": 0.473
+   },
+   "five_star": 0.61,
+   "one_star": 0.018,
+   "verified": 0.0,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 4,
+     "date": "2020-07-29"
+    },
+    {
+     "reviewer": 7,
+     "product": 2,
+     "rating": 4,
+     "date": "2020-07-30"
+    },
+    {
+     "reviewer": 8,
+     "product": 1,
+     "rating": 4,
+     "date": "2020-07-30"
+    },
+    {
+     "reviewer": 11,
+     "product": 4,
+     "rating": 4,
+     "date": "2020-07-31"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-07-31"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 3,
+     "date": "2020-08-01"
+    },
+    {
+     "reviewer": 12,
+     "product": 10,
+     "rating": 5,
+     "date": "2020-08-02"
+    },
+    {
+     "reviewer": 5,
+     "product": 6,
+     "rating": 1,
+     "date": "2020-08-06"
+    },
+    {
+     "reviewer": 4,
+     "product": 10,
+     "rating": 5,
+     "date": "2020-08-08"
+    },
+    {
+     "reviewer": 7,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-08-09"
+    },
+    {
+     "reviewer": 1,
+     "product": 10,
+     "rating": 3,
+     "date": "2020-08-10"
+    },
+    {
+     "reviewer": 3,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-08-14"
+    },
+    {
+     "reviewer": 2,
+     "product": 4,
+     "rating": 3,
+     "date": "2020-08-16"
+    },
+    {
+     "reviewer": 7,
+     "product": 9,
+     "rating": 5,
+     "date": "2020-08-19"
+    },
+    {
+     "reviewer": 8,
+     "product": 2,
+     "rating": 4,
+     "date": "2020-08-23"
+    },
+    {
+     "reviewer": 2,
+     "product": 10,
+     "rating": 5,
+     "date": "2020-08-24"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 4,
+     "date": "2020-08-30"
+    },
+    {
+     "reviewer": 1,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-08-30"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-09-09"
+    },
+    {
+     "reviewer": 9,
+     "product": 1,
+     "rating": 5,
+     "date": "2020-09-17"
+    },
+    {
+     "reviewer": 10,
+     "product": 4,
+     "rating": 5,
+     "date": "2020-09-20"
+    },
+    {
+     "reviewer": 10,
+     "product": 1,
+     "rating": 5,
+     "date": "2020-09-20"
+    },
+    {
+     "reviewer": 2,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-09-28"
+    },
+    {
+     "reviewer": 1,
+     "product": 9,
+     "rating": 5,
+     "date": "2020-10-03"
+    },
+    {
+     "reviewer": 9,
+     "product": 3,
+     "rating": 4,
+     "date": "2020-10-04"
+    },
+    {
+     "reviewer": 9,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-10-10"
+    },
+    {
+     "reviewer": 10,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-10-21"
+    },
+    {
+     "reviewer": 8,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-10-29"
+    },
+    {
+     "reviewer": 5,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-11-02"
+    },
+    {
+     "reviewer": 3,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-11-19"
+    },
+    {
+     "reviewer": 2,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-11-22"
+    },
+    {
+     "reviewer": 1,
+     "product": 8,
+     "rating": 4,
+     "date": "2020-11-23"
+    },
+    {
+     "reviewer": 1,
+     "product": 5,
+     "rating": 4,
+     "date": "2020-11-30"
+    },
+    {
+     "reviewer": 1,
+     "product": 7,
+     "rating": 4,
+     "date": "2020-12-01"
+    },
+    {
+     "reviewer": 6,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-12-02"
+    },
+    {
+     "reviewer": 4,
+     "product": 8,
+     "rating": 4,
+     "date": "2020-12-15"
+    },
+    {
+     "reviewer": 1,
+     "product": 12,
+     "rating": 3,
+     "date": "2020-12-17"
+    },
+    {
+     "reviewer": 3,
+     "product": 12,
+     "rating": 3,
+     "date": "2020-12-20"
+    },
+    {
+     "reviewer": 4,
+     "product": 12,
+     "rating": 5,
+     "date": "2020-12-21"
+    },
+    {
+     "reviewer": 4,
+     "product": 11,
+     "rating": 5,
+     "date": "2020-12-21"
+    },
+    {
+     "reviewer": 6,
+     "product": 12,
+     "rating": 5,
+     "date": "2020-12-22"
+    },
+    {
+     "reviewer": 2,
+     "product": 8,
+     "rating": 4,
+     "date": "2020-12-24"
+    },
+    {
+     "reviewer": 3,
+     "product": 11,
+     "rating": 5,
+     "date": "2020-12-28"
+    },
+    {
+     "reviewer": 6,
+     "product": 11,
+     "rating": 5,
+     "date": "2021-01-04"
+    },
+    {
+     "reviewer": 12,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-01-08"
+    },
+    {
+     "reviewer": 6,
+     "product": 8,
+     "rating": 4,
+     "date": "2021-01-12"
+    },
+    {
+     "reviewer": 2,
+     "product": 12,
+     "rating": 3,
+     "date": "2021-02-03"
+    },
+    {
+     "reviewer": 11,
+     "product": 12,
+     "rating": 4,
+     "date": "2021-03-01"
+    },
+    {
+     "reviewer": 5,
+     "product": 11,
+     "rating": 1,
+     "date": "2021-03-17"
+    }
+   ]
+  },
+  {
+   "group_id": 17,
+   "score": 39.8,
+   "flagged": false,
+   "members": 40,
+   "targets": 144,
+   "brands": 131,
+   "first_review": "2019-06",
+   "last_review": "2022-09",
+   "median_spread_days": 27.7,
+   "signals": {
+    "extreme": 0.532,
+    "together": 0.532,
+    "coverage": 0.066,
+    "focus": 0.463
+   },
+   "five_star": 0.505,
+   "one_star": 0.026,
+   "verified": 0.0,
+   "copied_text": 0.063,
+   "reviews": [
+    {
+     "reviewer": 3,
+     "product": 9,
+     "rating": 5,
+     "date": "2020-02-03"
+    },
+    {
+     "reviewer": 4,
+     "product": 9,
+     "rating": 5,
+     "date": "2020-02-03"
+    },
+    {
+     "reviewer": 3,
+     "product": 2,
+     "rating": 5,
+     "date": "2020-02-03"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 5,
+     "date": "2020-02-03"
+    },
+    {
+     "reviewer": 2,
+     "product": 2,
+     "rating": 5,
+     "date": "2020-02-04"
+    },
+    {
+     "reviewer": 2,
+     "product": 8,
+     "rating": 5,
+     "date": "2020-02-06"
+    },
+    {
+     "reviewer": 5,
+     "product": 2,
+     "rating": 5,
+     "date": "2020-02-07"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 4,
+     "date": "2020-02-09"
+    },
+    {
+     "reviewer": 2,
+     "product": 9,
+     "rating": 5,
+     "date": "2020-02-17"
+    },
+    {
+     "reviewer": 1,
+     "product": 8,
+     "rating": 3,
+     "date": "2020-02-18"
+    },
+    {
+     "reviewer": 3,
+     "product": 1,
+     "rating": 5,
+     "date": "2020-02-23"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 5,
+     "date": "2020-02-23"
+    },
+    {
+     "reviewer": 8,
+     "product": 1,
+     "rating": 5,
+     "date": "2020-02-24"
+    },
+    {
+     "reviewer": 6,
+     "product": 10,
+     "rating": 5,
+     "date": "2020-02-29"
+    },
+    {
+     "reviewer": 9,
+     "product": 8,
+     "rating": 3,
+     "date": "2020-03-03"
+    },
+    {
+     "reviewer": 5,
+     "product": 10,
+     "rating": 4,
+     "date": "2020-03-04"
+    },
+    {
+     "reviewer": 1,
+     "product": 10,
+     "rating": 4,
+     "date": "2020-03-25"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 4,
+     "date": "2020-05-06"
+    },
+    {
+     "reviewer": 10,
+     "product": 2,
+     "rating": 5,
+     "date": "2020-06-06"
+    },
+    {
+     "reviewer": 5,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-06-17"
+    },
+    {
+     "reviewer": 8,
+     "product": 5,
+     "rating": 4,
+     "date": "2020-06-21"
+    },
+    {
+     "reviewer": 1,
+     "product": 5,
+     "rating": 5,
+     "date": "2020-06-23"
+    },
+    {
+     "reviewer": 1,
+     "product": 7,
+     "rating": 1,
+     "date": "2020-07-26"
+    },
+    {
+     "reviewer": 11,
+     "product": 7,
+     "rating": 5,
+     "date": "2020-08-10"
+    },
+    {
+     "reviewer": 2,
+     "product": 11,
+     "rating": 4,
+     "date": "2020-08-23"
+    },
+    {
+     "reviewer": 2,
+     "product": 12,
+     "rating": 5,
+     "date": "2020-08-23"
+    },
+    {
+     "reviewer": 1,
+     "product": 12,
+     "rating": 4,
+     "date": "2020-08-26"
+    },
+    {
+     "reviewer": 12,
+     "product": 12,
+     "rating": 3,
+     "date": "2020-08-27"
+    },
+    {
+     "reviewer": 11,
+     "product": 11,
+     "rating": 4,
+     "date": "2020-09-06"
+    },
+    {
+     "reviewer": 10,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-09-10"
+    },
+    {
+     "reviewer": 9,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-09-15"
+    },
+    {
+     "reviewer": 7,
+     "product": 11,
+     "rating": 5,
+     "date": "2020-09-21"
+    },
+    {
+     "reviewer": 7,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-10-25"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-11-20"
+    },
+    {
+     "reviewer": 1,
+     "product": 4,
+     "rating": 4,
+     "date": "2020-11-23"
+    },
+    {
+     "reviewer": 7,
+     "product": 4,
+     "rating": 5,
+     "date": "2020-11-27"
+    },
+    {
+     "reviewer": 2,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-12-05"
+    },
+    {
+     "reviewer": 12,
+     "product": 3,
+     "rating": 5,
+     "date": "2020-12-28"
+    },
+    {
+     "reviewer": 6,
+     "product": 8,
+     "rating": 5,
+     "date": "2021-01-02"
+    }
+   ]
+  },
+  {
+   "group_id": 18,
+   "score": 39.1,
+   "flagged": false,
+   "members": 32,
+   "targets": 135,
+   "brands": 121,
+   "first_review": "2019-07",
+   "last_review": "2023-04",
+   "median_spread_days": 31.2,
+   "signals": {
+    "extreme": 0.599,
+    "together": 0.47,
+    "coverage": 0.077,
+    "focus": 0.417
+   },
+   "five_star": 0.548,
+   "one_star": 0.051,
+   "verified": 0.006,
+   "copied_text": 0.0,
+   "reviews": [
+    {
+     "reviewer": 9,
+     "product": 7,
+     "rating": 5,
+     "date": "2019-07-16"
+    },
+    {
+     "reviewer": 10,
+     "product": 7,
+     "rating": 5,
+     "date": "2019-08-15"
+    },
+    {
+     "reviewer": 11,
+     "product": 7,
+     "rating": 3,
+     "date": "2019-08-30"
+    },
+    {
+     "reviewer": 2,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-01-27"
+    },
+    {
+     "reviewer": 5,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-03-08"
+    },
+    {
+     "reviewer": 11,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-04-25"
+    },
+    {
+     "reviewer": 10,
+     "product": 6,
+     "rating": 5,
+     "date": "2020-07-25"
+    },
+    {
+     "reviewer": 7,
+     "product": 9,
+     "rating": 5,
+     "date": "2020-08-25"
+    },
+    {
+     "reviewer": 2,
+     "product": 12,
+     "rating": 3,
+     "date": "2020-09-14"
+    },
+    {
+     "reviewer": 3,
+     "product": 12,
+     "rating": 5,
+     "date": "2020-12-12"
+    },
+    {
+     "reviewer": 8,
+     "product": 11,
+     "rating": 4,
+     "date": "2020-12-13"
+    },
+    {
+     "reviewer": 6,
+     "product": 11,
+     "rating": 5,
+     "date": "2020-12-25"
+    },
+    {
+     "reviewer": 6,
+     "product": 9,
+     "rating": 4,
+     "date": "2020-12-31"
+    },
+    {
+     "reviewer": 1,
+     "product": 11,
+     "rating": 5,
+     "date": "2021-01-09"
+    },
+    {
+     "reviewer": 8,
+     "product": 4,
+     "rating": 5,
+     "date": "2021-01-30"
+    },
+    {
+     "reviewer": 4,
+     "product": 4,
+     "rating": 4,
+     "date": "2021-02-19"
+    },
+    {
+     "reviewer": 4,
+     "product": 2,
+     "rating": 2,
+     "date": "2021-03-07"
+    },
+    {
+     "reviewer": 1,
+     "product": 2,
+     "rating": 4,
+     "date": "2021-03-07"
+    },
+    {
+     "reviewer": 7,
+     "product": 4,
+     "rating": 5,
+     "date": "2021-03-08"
+    },
+    {
+     "reviewer": 1,
+     "product": 8,
+     "rating": 5,
+     "date": "2021-03-09"
+    },
+    {
+     "reviewer": 8,
+     "product": 1,
+     "rating": 4,
+     "date": "2021-03-25"
+    },
+    {
+     "reviewer": 4,
+     "product": 1,
+     "rating": 4,
+     "date": "2021-03-31"
+    },
+    {
+     "reviewer": 3,
+     "product": 4,
+     "rating": 5,
+     "date": "2021-03-31"
+    },
+    {
+     "reviewer": 9,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-03-31"
+    },
+    {
+     "reviewer": 12,
+     "product": 4,
+     "rating": 3,
+     "date": "2021-04-13"
+    },
+    {
+     "reviewer": 4,
+     "product": 10,
+     "rating": 5,
+     "date": "2021-04-13"
+    },
+    {
+     "reviewer": 6,
+     "product": 1,
+     "rating": 4,
+     "date": "2021-04-17"
+    },
+    {
+     "reviewer": 1,
+     "product": 1,
+     "rating": 4,
+     "date": "2021-04-22"
+    },
+    {
+     "reviewer": 3,
+     "product": 10,
+     "rating": 5,
+     "date": "2021-04-23"
+    },
+    {
+     "reviewer": 7,
+     "product": 2,
+     "rating": 5,
+     "date": "2021-04-24"
+    },
+    {
+     "reviewer": 5,
+     "product": 10,
+     "rating": 3,
+     "date": "2021-05-10"
+    },
+    {
+     "reviewer": 12,
+     "product": 1,
+     "rating": 5,
+     "date": "2021-06-06"
+    },
+    {
+     "reviewer": 2,
+     "product": 8,
+     "rating": 4,
+     "date": "2021-07-16"
+    },
+    {
+     "reviewer": 6,
+     "product": 8,
+     "rating": 1,
+     "date": "2021-07-20"
+    },
+    {
+     "reviewer": 4,
+     "product": 3,
+     "rating": 5,
+     "date": "2021-07-25"
+    },
+    {
+     "reviewer": 1,
+     "product": 3,
+     "rating": 5,
+     "date": "2021-08-03"
+    },
+    {
+     "reviewer": 3,
+     "product": 3,
+     "rating": 5,
+     "date": "2021-08-08"
+    },
+    {
+     "reviewer": 5,
+     "product": 3,
+     "rating": 2,
+     "date": "2021-08-08"
+    },
+    {
+     "reviewer": 2,
+     "product": 10,
+     "rating": 5,
+     "date": "2021-08-13"
+    },
+    {
+     "reviewer": 2,
+     "product": 3,
+     "rating": 2,
+     "date": "2021-12-06"
+    },
+    {
+     "reviewer": 1,
+     "product": 5,
+     "rating": 4,
+     "date": "2021-12-21"
+    },
+    {
+     "reviewer": 3,
+     "product": 5,
+     "rating": 5,
+     "date": "2021-12-27"
+    },
+    {
+     "reviewer": 5,
+     "product": 5,
+     "rating": 2,
+     "date": "2021-12-30"
+    }
+   ]
+  }
+ ],
+ "shuffled": {
+  "runs": 10,
+  "groups": 37,
+  "flagged": 0,
+  "highest_score": 47.3
+ }
+}

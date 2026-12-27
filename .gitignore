@@ -35,3 +35,6 @@ frontend/.env
 *.zip
 CHATGPT_AUDIT_DOCUMENTATION/
 CHATGPT_PROJECT_AUDIT_BUNDLE/
+
+# Raw Amazon reviews (134 MB); see DATASET_SETUP.md
+data/external/

@@ -12,6 +12,8 @@ export const Header: React.FC = () => {
     switch (pathname) {
       case '/dashboard':
         return 'Overview Dashboard';
+      case '/reviewer-groups':
+        return 'Reviewer Groups';
       case '/product-checker':
         return 'Product Checker';
       case '/compare-products':

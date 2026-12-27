@@ -23,7 +23,7 @@ Online product reviews heavily dictate consumer purchasing choices and search ra
 3. **Multimodal Fusion**: Systematically benchmark feature modality progression: Review-Only $\to$ Network-Only $\to$ Review+Network $\to$ Multimodal (Review + Network + Image Embeddings).
 4. **Fair Evaluation**: Choose models by 5-fold cross-validation, repeated twice, on an 80% development split ($N=2,661$), and report their scores on a separate 20% holdout split ($N=666$).
 5. **Calibrated Risk Scoring & Explainability**: Implement Isotonic probability calibration, a bounded 0–100 Continuous Risk Score, Bayesian trust-adjusted star ratings, and multilingual Shapley explanations (English, Hindi, and Hinglish).
-6. **Full-Stack Deployment**: Deliver a secured FastAPI backend and an interactive 6-page React dashboard featuring interactive React Flow bipartite network exploration.
+6. **Full-Stack Deployment**: Deliver a secured FastAPI backend and an interactive 10-page React dashboard featuring interactive React Flow bipartite network exploration.
 
 ---
 
@@ -116,6 +116,15 @@ The embedding and GNN methods run on a 6-nearest-neighbour graph over the standa
 
 ---
 
+### Extremist Reviewer Groups
+The *Reviewer Groups* page shows groups of people who gave extreme ratings to the same products. `src/graph/reviewer_groups.py` finds them in 693,929 public Amazon beauty reviews by 631,986 people:
+
+1. **Link** two people who reviewed at least 3 of the same products, and split the network into communities (Louvain).
+2. **Score** each group of 3 or more from 0 to 100, as the average of four shares: 5- or 1-star ratings, reviews within 14 days of another member's, member-product pairs that have a review, and members' reviews that go to the shared products.
+3. **Flag** a group at a score of 70, or if a quarter of its reviews copy another member's text.
+
+It finds 18 linked groups and flags 8 of them (45 people). The large groups it does not flag look like members of an official free-product programme. There are no labels for real paid groups, so the method was tested with 120 made-up groups per level of disguise: it flags 100% without disguise, 97% at 25%, 68% at 50% and 11% at 75%. When all reviews are dealt out at random, no group is flagged. A flag is a reason to look closer, not proof of payment.
+
 ## 11. Clustering & Unsupervised Anomaly Detection
 - **K-Means Sweep ($k=2 \dots 20$)**: Mathematical cluster separation reaches its global peak at $k=2$ with a Silhouette score of **0.2474** (Davies-Bouldin: **1.5681**, Calinski-Harabasz: **590.88**).
 - **Cluster Profiles** ($N=3,408$): At $k=2$, Cluster 1 (655 products) has a much higher mean co-review degree (659.2 versus 74.0) and a **79.24% ground-truth fake prevalence**, versus 34.62% in Cluster 0 (2,753 products).
@@ -193,7 +202,7 @@ MAJOR-PROJECT/
 │   ├── src/test/                # Vitest unit and integration test suites
 │   ├── package.json             # NPM package manifest
 │   └── vite.config.ts           # Vite build configuration
-├── tests/                       # Pytest Test Suite (68 automated tests)
+├── tests/                       # Pytest Test Suite (77 automated tests)
 │   ├── test_results.py          # Published numbers match code and data
 │   ├── test_api.py              # HTTP endpoint validation tests
 │   └── test_pipeline.py         # Leakage, GNN, Node2Vec, and calibration tests
@@ -283,7 +292,7 @@ chmod +x start_application.sh
 
 ## 20. Running Tests
 
-### Backend Test Suite (68 Tests)
+### Backend Test Suite (77 Tests)
 ```bash
 # Run pytest programmatically and generate verified test_report.json artifact:
 python scripts/generate_test_report.py
@@ -292,7 +301,7 @@ python scripts/generate_test_report.py
 pytest tests/ -v
 ```
 
-### Frontend Test Suite (23 Tests Across 6 Files)
+### Frontend Test Suite (24 Tests Across 6 Files)
 ```bash
 cd frontend
 npm test -- --run
@@ -319,7 +328,7 @@ PYTHONPATH=. python scripts/verify_model_registry.py
 ---
 
 ## 22. Screenshots
-Screenshots of the original 6 application pages (taken before Compare Products, Bulk Check and Model Mistakes were added):
+Screenshots of the original 6 application pages (taken before Reviewer Groups, Compare Products, Bulk Check and Model Mistakes were added):
 
 | Page | Preview |
 | :--- | :--- |

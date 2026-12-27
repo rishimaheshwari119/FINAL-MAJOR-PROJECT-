@@ -19,6 +19,21 @@
 
 ---
 
+### Raw Reviews for the Reviewer Groups Page (Not in the Repository)
+
+The page itself works without these files, because its results are saved in `outputs/experiments/REVIEWER_GROUPS.json`. They are only needed to run the search again (about 75 seconds):
+
+```bash
+mkdir -p data/external && cd data/external
+curl -O https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw/review_categories/All_Beauty.jsonl.gz    # 94 MB
+curl -O https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw/meta_categories/meta_All_Beauty.jsonl.gz  # 40 MB
+cd ../.. && python src/experiments/run_reviewer_groups.py
+```
+
+Source: Amazon Reviews 2023, McAuley Lab, UCSD. The saved results replace all reviewer, product and brand names with numbers.
+
+---
+
 ### Reference Product IDs for Testing in Product Checker
 
 Scores from the default model, `calibrated_review_network_image_xgboost`. Only products outside the training data show how the model does on unseen products.

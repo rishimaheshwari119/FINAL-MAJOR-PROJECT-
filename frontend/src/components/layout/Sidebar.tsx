@@ -12,6 +12,7 @@ import {
   ListChecks,
   CircleHelp,
   Shield,
+  Users,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -24,6 +25,11 @@ export const Sidebar: React.FC = () => {
       path: '/dashboard',
       label: 'Dashboard',
       icon: LayoutDashboard,
+    },
+    {
+      path: '/reviewer-groups',
+      label: 'Reviewer Groups',
+      icon: Users,
     },
     {
       path: '/product-checker',

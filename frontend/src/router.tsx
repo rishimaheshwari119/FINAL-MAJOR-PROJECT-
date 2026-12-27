@@ -9,6 +9,7 @@ import { ClusteringExplainabilityPage } from './pages/ClusteringExplainability';
 import { CompareProductsPage } from './pages/CompareProducts';
 import { BulkCheckPage } from './pages/BulkCheck';
 import { ModelMistakesPage } from './pages/ModelMistakes';
+import { ReviewerGroupsPage } from './pages/ReviewerGroups';
 import { ReportsPage } from './pages/Reports';
 
 export const routes = [
@@ -23,6 +24,10 @@ export const routes = [
       {
         path: 'dashboard',
         element: <DashboardPage />,
+      },
+      {
+        path: 'reviewer-groups',
+        element: <ReviewerGroupsPage />,
       },
       {
         path: 'product-checker',

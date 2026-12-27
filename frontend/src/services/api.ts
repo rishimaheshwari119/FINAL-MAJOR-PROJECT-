@@ -14,6 +14,7 @@ import {
   PredictionPayload,
   PredictionResponse,
   ProductDetails,
+  ReviewerGroupsResponse,
 } from '../types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -47,6 +48,7 @@ export const getModelVotes = (id: number) => fetchJson<ModelVotesResponse>(`/pro
 export const getBulkSample = () => fetchJson<{ csv: string }>('/bulk/sample');
 export const predictBulk = (csv: string) =>
   fetchJson<BulkResponse>('/predict/bulk', { method: 'POST', body: JSON.stringify({ csv }) });
+export const getReviewerGroups = () => fetchJson<ReviewerGroupsResponse>('/groups');
 export const getErrorSummary = () => fetchJson<ErrorSummary>('/errors/summary');
 
 export const DEFAULT_MODEL = 'calibrated_review_network_image_xgboost';

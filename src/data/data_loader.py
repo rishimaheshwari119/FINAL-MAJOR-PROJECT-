@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 import logging
 from typing import Any
 
@@ -16,6 +18,8 @@ from src.config import (
     DATA_WITH_IMG,
     DATA_WITHOUT_IMG,
     ID_COL,
+    RAW_PRODUCTS,
+    RAW_REVIEWS,
     TARGET,
     REVIEW_FEATURES,
     NETWORK_FEATURES,
@@ -62,6 +66,22 @@ def load_ucsd_data() -> pd.DataFrame:
     df = pd.read_csv(DATA_UCSD)
     logger.info("Loaded UCSD data: %d rows, %d columns.", len(df), len(df.columns))
     return df
+
+
+def load_raw_reviews() -> pd.DataFrame:
+    """Load the 701,528 Amazon All Beauty reviews (2000-2023) with reviewer IDs. DATASET_SETUP.md says where to get them."""
+    def read(path, fields: dict[str, str]) -> pd.DataFrame:
+        with gzip.open(path, "rt") as lines:
+            rows = [[row.get(name) for name in fields] for row in map(json.loads, lines)]
+        return pd.DataFrame(rows, columns=list(fields.values()))
+
+    reviews = read(RAW_REVIEWS, {
+        "user_id": "reviewer", "parent_asin": "product", "rating": "rating", "timestamp": "day",
+        "verified_purchase": "verified", "helpful_vote": "helpful", "text": "text",
+    })
+    reviews["day"] /= 86_400_000  # milliseconds to days
+    products = read(RAW_PRODUCTS, {"parent_asin": "product", "store": "brand"})
+    return reviews.merge(products, on="product", how="left").sort_values("day", ignore_index=True)
 
 
 def validate_data(

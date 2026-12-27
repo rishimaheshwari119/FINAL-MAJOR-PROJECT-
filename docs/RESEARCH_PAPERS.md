@@ -1,6 +1,6 @@
 # Research papers used in this project
 
-24 papers, each with a link, how much of it was read, what it found, and where the project uses it.
+25 papers, each with a link, how much of it was read, what it found, and where the project uses it.
 This is a selection, not every paper on fake reviews: one recent survey (paper 4) alone covers 211 studies.
 
 **How much was read**
@@ -14,6 +14,7 @@ This is a selection, not every paper on fake reviews: one recent survey (paper 4
 | Feature | Where in the app | Papers |
 | :--- | :--- | :--- |
 | Dataset and the 28 features | Everywhere | 1, 2 |
+| Extremist reviewer groups | Reviewer Groups | 25 |
 | "Why this score?" bars, with totals per feature type | Product Checker | 16, 19 |
 | What-if sliders | Product Checker | 21 |
 | "Needs human review" | Product Checker, Bulk Check | 1, 17, 18, 22 |
@@ -98,6 +99,11 @@ This is a selection, not every paper on fake reviews: one recent survey (paper 4
 [Open access](https://ceur-ws.org/Vol-4017/paper_31.pdf) · Read: key sections
 - In a study with 12 people, highlighting single words helped little; they wanted the whole picture.
 - Used for: showing a typical value beside each feature and totals per feature type.
+
+**25. Gupta, Aggarwal, Chakraborty (2020). Detecting and characterizing extremist reviewer groups in online product reviews. arXiv.**
+[arXiv](https://arxiv.org/abs/2004.05865) · Read: abstract
+- Labelled 923 candidate groups of Amazon reviewers by hand and classified them with 8 features. A 3-layer perceptron worked best.
+- **Used for**: the idea of the Reviewer Groups page. We link people by shared products instead of brands, and we have no labelled groups.
 
 ## Methods
 

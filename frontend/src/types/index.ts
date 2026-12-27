@@ -130,6 +130,46 @@ export interface MistakeGroup {
   }[];
 }
 
+export interface ReviewerGroup {
+  group_id: number;
+  score: number;
+  flagged: boolean;
+  members: number;
+  targets: number;
+  brands: number;
+  first_review: string;
+  last_review: string;
+  median_spread_days: number;
+  signals: Record<string, number>;
+  five_star: number;
+  one_star: number;
+  verified: number;
+  copied_text: number;
+  reviews: { reviewer: number; product: number; rating: number; date: string }[];
+}
+
+export interface ReviewerGroupsResponse {
+  source: string;
+  reviews: number;
+  reviewers: number;
+  products: number;
+  flag_score: number;
+  flag_copied: number;
+  signals: Record<string, string>;
+  groups: ReviewerGroup[];
+  shuffled: { runs: number; groups: number; flagged: number; highest_score: number };
+  hidden_test: { disguise: number; hidden_groups: number; found: number; flagged: number }[];
+  behaviour: {
+    reviews_from: string;
+    reviews: number;
+    five_star: number;
+    one_star: number;
+    verified: number;
+    median_words: number;
+    helpful_votes: number;
+  }[];
+}
+
 export interface ErrorSummary {
   model_name: string;
   holdout_products: number;

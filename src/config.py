@@ -18,6 +18,8 @@ DATA_WITH_IMG = DATA_DIR / "product_level_data_with_img_feats.csv.gz"
 DATA_WITHOUT_IMG = DATA_DIR / "product_level_data_without_img_feats.csv.gz"
 DATA_TEXT = DATA_DIR / "product_level_data_text_feats.csv.gz"
 DATA_UCSD = DATA_DIR / "UCSD_product_level_data.csv.gz"
+RAW_REVIEWS = DATA_DIR / "external" / "All_Beauty.jsonl.gz"
+RAW_PRODUCTS = DATA_DIR / "external" / "meta_All_Beauty.jsonl.gz"
 
 # Reproducibility
 RANDOM_SEED = 42
