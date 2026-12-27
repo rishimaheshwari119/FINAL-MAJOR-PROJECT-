@@ -6,6 +6,10 @@ export default {
   ],
   theme: {
     extend: {
+      // Slightly larger small text, rounder cards and a softer shadow on every page
+      fontSize: { xs: ['0.8125rem', '1.15rem'] },
+      borderRadius: { md: '0.5rem', lg: '0.875rem' },
+      boxShadow: { sm: '0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05)' },
       colors: {
         brand: {
           50: '#eef2ff',

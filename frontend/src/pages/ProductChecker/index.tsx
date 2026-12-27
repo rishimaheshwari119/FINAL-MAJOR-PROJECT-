@@ -4,10 +4,14 @@ import { checkProduct, getModelRegistry } from '../../services/api';
 import { DecisionBadge } from '../../components/DecisionBadge';
 import { EffectBars } from '../../components/EffectBars';
 import { ModelVotes } from '../../components/ModelVotes';
+import { ScoreMeter } from '../../components/ScoreMeter';
 import { WhatIf } from '../../components/WhatIf';
 import { errorMessage, formatPercent, parseProductId } from '../../utils/format';
+import { modelLabel } from '../../utils/modelNames';
 import { ModelRegistryItem, PredictionResponse, ProductDetails } from '../../types';
 import { Search, AlertTriangle } from 'lucide-react';
+
+const RISK_LEVELS: Record<string, string> = { LOW_RISK: 'Low', MODERATE_RISK: 'Moderate', HIGH_RISK: 'High' };
 
 export const ProductCheckerPage: React.FC = () => {
   const { selectedModel, setSelectedModel, setLastPrediction } = useApp();
@@ -71,11 +75,11 @@ export const ProductCheckerPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-6xl mx-auto">
       <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm space-y-5">
         <div>
-          <h2 className="text-base font-bold text-gray-900">Product Review Risk Checker</h2>
-          <p className="text-xs text-gray-500 mt-1">
+          <h2 className="text-lg font-bold text-gray-900">Product Review Risk Checker</h2>
+          <p className="text-sm text-gray-600 mt-1">
             Check one product, see why it got its score, and test what would change it.
           </p>
         </div>
@@ -83,7 +87,7 @@ export const ProductCheckerPage: React.FC = () => {
         <form onSubmit={handleCheckProduct} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="product-id-input" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="product-id-input" className="block text-sm font-medium text-gray-700 mb-1.5">
                 Product ID
               </label>
               <div className="relative">
@@ -103,7 +107,7 @@ export const ProductCheckerPage: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="model-select" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="model-select" className="block text-sm font-medium text-gray-700 mb-1.5">
                 Evaluation Model
               </label>
               <select
@@ -117,7 +121,7 @@ export const ProductCheckerPage: React.FC = () => {
               >
                 {models.map((m) => (
                   <option key={m.model_name} value={m.model_name}>
-                    {m.model_name} ({m.feature_group})
+                    {modelLabel(m.model_name)}
                   </option>
                 ))}
               </select>
@@ -125,7 +129,7 @@ export const ProductCheckerPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs text-gray-500">Quick Samples:</span>
+            <span className="text-sm text-gray-500">Try:</span>
             {sampleProducts.map((p) => (
               <button
                 key={p.id}
@@ -135,7 +139,7 @@ export const ProductCheckerPage: React.FC = () => {
                   if (prediction) setPrediction(null);
                   if (error) setError(null);
                 }}
-                className="text-xs px-2.5 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors font-mono"
+                className="text-sm px-3 py-1 rounded-full bg-gray-100 hover:bg-blue-50 hover:text-blue-700 text-gray-700 transition-colors tabular-nums"
               >
                 {p.label}
               </button>
@@ -156,7 +160,7 @@ export const ProductCheckerPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg text-xs flex items-start gap-2">
+        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg text-sm flex items-start gap-2">
           <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-600" />
           <span>{error}</span>
         </div>
@@ -165,73 +169,28 @@ export const ProductCheckerPage: React.FC = () => {
       {prediction && product && (
         <>
         <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm space-y-6">
-          <div className="border-b border-gray-100 pb-3 flex items-center justify-between">
+          <div className="border-b border-gray-100 pb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="text-xs font-mono text-gray-500 uppercase tracking-wider">Analysis Result</span>
-              <h3 className="text-lg font-bold text-gray-900 mt-0.5">
-                Product ID #{prediction.product_ID || productIdInput}
-              </h3>
+              <h3 className="text-lg font-bold text-gray-900">Product #{product.product_ID}</h3>
+              <p className="text-sm text-gray-500 mt-0.5">Scored by {modelLabel(prediction.model_name)}</p>
             </div>
-            <span className="text-xs text-gray-500 font-mono">
-              Model: {prediction.model_name}
-            </span>
+            <DecisionBadge decision={prediction.decision} />
           </div>
 
-          {product.in_training_data && (
-            <p className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
-              The models were trained on this product, so this score looks more accurate than it would on a new product.
-            </p>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <span className="text-xs text-gray-500 uppercase font-semibold">Decision</span>
-              <div className="mt-2">
-                <DecisionBadge decision={prediction.decision} />
-              </div>
-            </div>
-
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <span className="text-xs text-gray-500 uppercase font-semibold">Fake Probability</span>
-              <div className="mt-2">
-                <span className="text-2xl font-bold font-mono text-gray-900">
-                  {(prediction.p_fake * 100).toFixed(1)}%
-                </span>
-                <span className="text-xs text-gray-500 block mt-0.5">
-                  {prediction.probability_type} likelihood
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <span className="text-xs text-gray-500 uppercase font-semibold">Risk Score</span>
-              <div className="mt-2">
-                <span className="text-2xl font-bold font-mono text-blue-600">
-                  {prediction.risk_score} <span className="text-xs font-normal text-gray-500">/ 100</span>
-                </span>
-                <span className="text-xs text-gray-500 block mt-0.5">Continuous risk index</span>
-              </div>
-            </div>
-
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <span className="text-xs text-gray-500 uppercase font-semibold">Risk Category</span>
-              <div className="mt-2">
-                <span
-                  className={`inline-block px-2.5 py-1 rounded text-xs font-bold font-mono uppercase ${
-                    prediction.risk_tier === 'HIGH_RISK'
-                      ? 'bg-red-100 text-red-800 border border-red-200'
-                      : prediction.risk_tier === 'MODERATE_RISK'
-                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                      : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                  }`}
-                >
-                  {prediction.risk_tier.replace('_', ' ')}
-                </span>
-                <span className="text-xs text-gray-500 block mt-0.5">
-                  Rating: {prediction.trust_adjusted_rating.toFixed(2)} ★ (adjusted)
-                </span>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-8 items-center">
+            <ScoreMeter score={prediction.p_fake} decision={prediction.decision} />
+            <dl className="divide-y divide-gray-100 text-sm">
+              {[
+                ['Risk level', RISK_LEVELS[prediction.risk_tier] ?? prediction.risk_tier],
+                ['Rating shown to buyers', `${product.displayed_rating.toFixed(2)} ★`],
+                ['Rating adjusted for risk', `${prediction.trust_adjusted_rating.toFixed(2)} ★`],
+              ].map(([name, value]) => (
+                <div key={name} className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-gray-600">{name}</dt>
+                  <dd className="font-semibold text-gray-900 tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
           {prediction.decision === 'REVIEW' && prediction.review_band && (

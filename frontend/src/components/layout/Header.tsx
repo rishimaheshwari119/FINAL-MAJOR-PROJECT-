@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { modelLabel } from '../../utils/modelNames';
 import { ShieldCheck, ExternalLink } from 'lucide-react';
 
 export const Header: React.FC = () => {
@@ -35,20 +36,20 @@ export const Header: React.FC = () => {
   return (
     <header className="h-16 bg-white border-b border-gray-200 px-6 flex items-center justify-between z-20 shrink-0">
       <div className="flex items-center gap-3">
-        <h1 className="text-lg font-bold text-gray-900 tracking-tight">
+        <h1 className="text-xl font-bold text-gray-900 tracking-tight whitespace-nowrap">
           {getPageTitle(location.pathname)}
         </h1>
-        <span className="hidden md:inline-flex items-center text-xs font-medium text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded border border-gray-200">
+        <span className="hidden xl:inline-flex items-center text-xs font-medium text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded border border-gray-200">
           CSE Major Project
         </span>
       </div>
 
       <div className="flex items-center gap-4">
-        <div className="hidden sm:flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 px-3 py-1 rounded-md text-gray-700">
+        <div className="hidden lg:flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 px-3 py-1 rounded-md text-gray-700">
           <ShieldCheck size={14} className="text-blue-600" />
           <span className="text-gray-500">Model:</span>
-          <span className="font-mono font-semibold text-gray-900 truncate max-w-[200px]" title={selectedModel}>
-            {selectedModel}
+          <span className="font-semibold text-gray-900 truncate max-w-[280px]" title={selectedModel}>
+            {modelLabel(selectedModel)}
           </span>
         </div>
 

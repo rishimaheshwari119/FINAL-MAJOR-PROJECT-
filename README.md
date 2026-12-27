@@ -292,7 +292,7 @@ python scripts/generate_test_report.py
 pytest tests/ -v
 ```
 
-### Frontend Test Suite (22 Tests Across 6 Files)
+### Frontend Test Suite (23 Tests Across 6 Files)
 ```bash
 cd frontend
 npm test -- --run

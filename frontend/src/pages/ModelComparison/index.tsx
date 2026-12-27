@@ -13,7 +13,8 @@ import {
 } from 'recharts';
 import { Download, Filter } from 'lucide-react';
 import { formatNumber } from '../../utils/format';
-import { SCORE_COLUMNS, algorithmName, downloadMetricsCsv, isFinalTest, protocolName } from '../../utils/metrics';
+import { featureLabel } from '../../utils/modelNames';
+import { SCORE_COLUMNS, algorithmName, byResult, downloadMetricsCsv, isFinalTest, protocolName } from '../../utils/metrics';
 
 const uniqueSorted = (values: string[]) => Array.from(new Set(values.filter(Boolean))).sort();
 
@@ -34,9 +35,9 @@ export const ModelComparisonPage: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const data = await getModelMetrics();
+        const data = [...(await getModelMetrics())].sort(byResult);
         setMetrics(data);
-        setSelectedModel(data.find(isFinalTest) ?? data[0] ?? null);
+        setSelectedModel(data[0] ?? null);
       } catch (err) {
         console.error('Failed to load model metrics:', err);
         setError('Failed to load model metrics from backend API.');
@@ -52,7 +53,7 @@ export const ModelComparisonPage: React.FC = () => {
     { label: 'Algorithm', all: 'All Algorithms', value: selectedAlgorithm, set: setSelectedAlgorithm, valueOf: algorithmName },
     {
       label: 'Feature Group', all: 'All Feature Groups', value: selectedFeatureGroup, set: setSelectedFeatureGroup,
-      valueOf: (m: ModelMetricRecord) => m.feature_group,
+      valueOf: (m: ModelMetricRecord) => m.feature_group && featureLabel(m.feature_group),
     },
     { label: 'Evaluation Protocol', all: 'All Evaluation Protocols', value: selectedProtocol, set: setSelectedProtocol, valueOf: protocolName },
   ];
@@ -153,8 +154,8 @@ export const ModelComparisonPage: React.FC = () => {
                         isSelected ? 'bg-blue-50/80 font-medium' : 'hover:bg-gray-50/70'
                       }`}
                     >
-                      <td className="py-2.5 px-3 font-sans font-medium text-gray-900">{m.model}</td>
-                      <td className="py-2.5 px-3 font-sans text-gray-600 capitalize">{m.feature_group || '—'}</td>
+                      <td className="py-2.5 px-3 font-sans font-medium text-gray-900">{algorithmName(m)}</td>
+                      <td className="py-2.5 px-3 font-sans text-gray-600">{m.feature_group ? featureLabel(m.feature_group) : '—'}</td>
                       <td className="py-2.5 px-3 font-sans text-gray-600 text-[11px]">
                         {protocolName(m)}
                       </td>
@@ -187,8 +188,8 @@ export const ModelComparisonPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
               <span className="text-[10px] text-gray-500 uppercase font-semibold block">Algorithm & Modality</span>
-              <span className="font-bold text-gray-900 font-sans block mt-1">{selectedModel.model}</span>
-              <span className="text-gray-600 capitalize block mt-0.5">Group: {selectedModel.feature_group}</span>
+              <span className="font-bold text-gray-900 font-sans block mt-1">{algorithmName(selectedModel)}</span>
+              <span className="text-gray-600 block mt-0.5">Features: {selectedModel.feature_group ? featureLabel(selectedModel.feature_group) : '—'}</span>
             </div>
 
             <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">

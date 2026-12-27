@@ -1,11 +1,16 @@
 import { ModelMetricRecord } from '../types';
 import { formatNumber } from './format';
+import { algorithmLabel } from './modelNames';
 
-export const algorithmName = (m: ModelMetricRecord): string => m.model.replace('legacy_', '');
+export const algorithmName = (m: ModelMetricRecord): string => algorithmLabel(m.model.replace('legacy_', ''));
 
 export const protocolName = (m: ModelMetricRecord): string => m.evaluation_type || m.evaluation_protocol || 'Not recorded';
 
 export const isFinalTest = (m: ModelMetricRecord): boolean => protocolName(m).toLowerCase().includes('final');
+
+/** Final test results first, then historical ones, each from best to worst F1. */
+export const byResult = (a: ModelMetricRecord, b: ModelMetricRecord): number =>
+  Number(isFinalTest(b)) - Number(isFinalTest(a)) || (b.fake_f1 ?? 0) - (a.fake_f1 ?? 0);
 
 /** The five scores every results table shows, in order. */
 export const SCORE_COLUMNS = [

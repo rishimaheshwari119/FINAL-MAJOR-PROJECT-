@@ -1,4 +1,5 @@
 import React from 'react';
+import { modelLabel } from '../utils/modelNames';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -88,5 +89,15 @@ describe('product features', () => {
     vi.spyOn(api, 'getErrorSummary').mockRejectedValue(new Error('offline'));
     show(<ModelMistakesPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+  });
+});
+
+describe('model names', () => {
+  it('shows readable names and leaves unknown ones alone', () => {
+    expect(modelLabel('calibrated_review_network_image_xgboost')).toBe('XGBoost, calibrated (all features)');
+    expect(modelLabel('review_network_catboost')).toBe('CatBoost (review + network)');
+    expect(modelLabel('network_only_stacking')).toBe('Stacking (network only)');
+    expect(modelLabel('tuned_lightgbm')).toBe('LightGBM, tuned (all features)');
+    expect(modelLabel('something_new')).toBe('something_new');
   });
 });

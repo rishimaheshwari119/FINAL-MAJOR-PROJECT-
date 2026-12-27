@@ -22,7 +22,7 @@ const Mistakes: React.FC<{ title: string; summary: string; wrong: string; right:
         {summary} The human review rule catches {group.sent_to_review} of them.
       </p>
     </div>
-    <table className="w-full text-xs">
+    <table className="w-full text-sm tabular-nums">
       <thead>
         <tr className="text-left text-gray-500 border-b border-gray-200">
           <th className="py-2 pr-3 font-semibold">Where they differ most (medians)</th>
@@ -63,10 +63,10 @@ export const ModelMistakesPage: React.FC = () => {
   const { human_review: review, votes, holdout_products: total } = data;
   const models = Math.max(0, ...votes.map((v) => v.fake_votes));
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-6 max-w-6xl mx-auto">
       <div>
-        <h2 className="text-base font-bold text-gray-900">Where the model is wrong</h2>
-        <p className="text-xs text-gray-600 mt-1">
+        <h2 className="text-lg font-bold text-gray-900">Where the model is wrong</h2>
+        <p className="text-sm text-gray-600 mt-1">
           Results of calibrated XGBoost, the default model, on {total} test products it never saw in training.
         </p>
       </div>
@@ -112,7 +112,7 @@ export const ModelMistakesPage: React.FC = () => {
             <h3 className="text-base font-bold text-gray-900">When {models} models vote</h3>
             <p className="text-xs text-gray-600 mt-0.5">Agreement is a good sign but not proof: some fakes are missed by every model.</p>
           </div>
-          <table className="w-full text-xs">
+          <table className="w-full text-sm tabular-nums">
             <thead>
               <tr className="text-left text-gray-500 border-b border-gray-200">
                 <th className="py-2 pr-3 font-semibold">Models that say fake</th>

@@ -11,7 +11,7 @@ const STYLES = {
 export const DecisionBadge: React.FC<{ decision: Decision }> = ({ decision }) => {
   const { text, icon: Icon, color } = STYLES[decision];
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-bold ${color}`}>
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold whitespace-nowrap ${color}`}>
       <Icon size={13} className="shrink-0" />
       {text}
     </span>

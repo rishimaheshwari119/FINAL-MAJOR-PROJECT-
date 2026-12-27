@@ -34,11 +34,11 @@ export const BulkCheckPage: React.FC = () => {
   const error = check.error || sampleFile.error;
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-6 max-w-6xl mx-auto">
       <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm space-y-4">
         <div>
-          <h2 className="text-base font-bold text-gray-900">Check many products at once</h2>
-          <p className="text-xs text-gray-600 mt-1">
+          <h2 className="text-lg font-bold text-gray-900">Check many products at once</h2>
+          <p className="text-sm text-gray-600 mt-1">
             Upload a CSV with one product per row and the 28 feature columns (up to 5,000 rows). You get them back ranked by
             risk. A <span className="font-mono">product_ID</span> column is optional.
           </p>
@@ -87,22 +87,22 @@ export const BulkCheckPage: React.FC = () => {
               {data.skipped.length > 5 && '...'}
             </p>
           )}
-          <table className="w-full text-xs">
+          <table className="w-full text-sm tabular-nums">
             <thead>
               <tr className="text-left text-gray-500 border-b border-gray-200">
                 {['Rank', 'Product', 'Fake score', 'Decision', 'Main reason for risk'].map((h) => (
-                  <th key={h} className="py-2 pr-4 font-semibold">{h}</th>
+                  <th key={h} className="py-2.5 pr-4 font-semibold">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {data.results.slice(0, SHOWN).map((r) => (
                 <tr key={r.rank} className="border-b border-gray-100 text-gray-800">
-                  <td className="py-2 pr-4 font-mono">{r.rank}</td>
-                  <td className="py-2 pr-4 font-mono">{r.product_ID}</td>
-                  <td className="py-2 pr-4 font-mono font-semibold">{formatPercent(r.p_fake)}</td>
-                  <td className="py-2 pr-4"><DecisionBadge decision={r.decision} /></td>
-                  <td className="py-2 pr-4">{r.main_reason ?? '—'}</td>
+                  <td className="py-2.5 pr-4 font-mono">{r.rank}</td>
+                  <td className="py-2.5 pr-4 font-mono">{r.product_ID}</td>
+                  <td className="py-2.5 pr-4 font-mono font-semibold">{formatPercent(r.p_fake)}</td>
+                  <td className="py-2.5 pr-4"><DecisionBadge decision={r.decision} /></td>
+                  <td className="py-2.5 pr-4">{r.main_reason ?? '—'}</td>
                 </tr>
               ))}
             </tbody>

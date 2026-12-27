@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { modelLabel } from '../../utils/modelNames';
 import { getDashboardOverview } from '../../services/api';
 import { DashboardOverview } from '../../types';
 import {
@@ -127,7 +128,7 @@ export const DashboardPage: React.FC = () => {
               {ms.best_fake_f1 ? ms.best_fake_f1.toFixed(4) : '—'}
             </span>
             <p className="text-xs text-gray-500 mt-1 truncate" title={ms.best_validated_model ?? undefined}>
-              {ms.best_validated_model ? `CV pick: ${ms.best_validated_model}` : '—'}
+              {ms.best_validated_model?.replace(/^(\S+) \((\S+)\)$/, (_, algorithm, group) => modelLabel(`${group}_${algorithm}`)) ?? '—'}
             </p>
           </div>
         </div>
