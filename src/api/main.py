@@ -9,6 +9,7 @@ import platform
 import sys
 import time
 from functools import lru_cache
+from importlib import metadata
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -22,6 +23,7 @@ import sklearn
 import xgboost
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from src.config import (
@@ -31,6 +33,7 @@ from src.config import (
     MODEL_DIR,
     NETWORK_FEATURES,
     OUTPUT_DIR,
+    PROJECT_ROOT,
     REVIEW_FEATURES,
     REVIEW_NETWORK_FEATURES,
     TARGET,
@@ -55,6 +58,41 @@ app = FastAPI(
 ALLOWED_ORIGINS = [
     f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (3000, 5173, 5174, 5175, 8501)
 ]
+
+
+def version_mismatches() -> List[str]:
+    """Libraries whose installed version differs from requirements.txt; saved models may not load with them."""
+    pinned = dict(
+        line.strip().split("==") for line in (PROJECT_ROOT / "requirements.txt").read_text().splitlines() if "==" in line
+    )
+    found = []
+    for name in ("scikit-learn", "numpy", "pandas", "scipy", "joblib", "xgboost", "lightgbm", "catboost"):
+        try:
+            installed = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            installed = "missing"
+        if installed != pinned.get(name, installed):
+            found.append(f"{name} {installed} (needs {pinned[name]})")
+    return found
+
+
+def failure_hint(error: Exception) -> str:
+    wrong = version_mismatches()
+    if wrong:
+        return (f"Wrong library versions on this computer: {', '.join(wrong)}. Stop the backend, run "
+                "'pip install -r requirements.txt' in the project's venv, and start it again.")
+    return f"{type(error).__name__}: the backend's terminal window shows the details."
+
+
+@app.middleware("http")
+async def report_unexpected_errors(request, call_next):
+    """Return a readable error. Must be added before CORS: without CORS headers browsers only show "NetworkError"."""
+    try:
+        return await call_next(request)
+    except Exception as error:
+        logger.exception("Request failed: %s", request.url.path)
+        return JSONResponse(status_code=500, content={"detail": f"The backend failed. {failure_hint(error)}"})
+
 
 app.add_middleware(
     CORSMiddleware,

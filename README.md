@@ -193,7 +193,7 @@ MAJOR-PROJECT/
 │   ├── src/test/                # Vitest unit and integration test suites
 │   ├── package.json             # NPM package manifest
 │   └── vite.config.ts           # Vite build configuration
-├── tests/                       # Pytest Test Suite (66 automated tests)
+├── tests/                       # Pytest Test Suite (68 automated tests)
 │   ├── test_results.py          # Published numbers match code and data
 │   ├── test_api.py              # HTTP endpoint validation tests
 │   └── test_pipeline.py         # Leakage, GNN, Node2Vec, and calibration tests
@@ -236,6 +236,14 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+On Windows (PowerShell), run this in the project folder instead:
+```powershell
+py -3.14 -m venv venv
+venv\Scripts\python -m pip install --upgrade pip
+venv\Scripts\python -m pip install -r requirements.txt
+```
+The saved models only work with the library versions in `requirements.txt`, so do not install the libraries separately.
+
 ### Frontend Setup
 ```bash
 cd frontend
@@ -250,6 +258,10 @@ cd ..
 source venv/bin/activate
 uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+On Windows: `venv\Scripts\python -m uvicorn src.api.main:app --port 8000`
+
+If a page says that the backend failed, the message names the cause. The usual one is a wrong library version.
+
 API endpoints will be live at `http://localhost:8000` with interactive Swagger docs at `http://localhost:8000/docs`.
 
 ---
@@ -271,7 +283,7 @@ chmod +x start_application.sh
 
 ## 20. Running Tests
 
-### Backend Test Suite (66 Tests)
+### Backend Test Suite (68 Tests)
 ```bash
 # Run pytest programmatically and generate verified test_report.json artifact:
 python scripts/generate_test_report.py

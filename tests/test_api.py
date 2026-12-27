@@ -418,3 +418,26 @@ def test_http_system_test_report():
     assert "status" in data
     assert data["status"] in ["available", "passed", "failed", "not_available"]
 
+
+
+def test_backend_failure_reaches_the_browser(monkeypatch):
+    """Without CORS headers on a 500, browsers hide the reason and only report a network error."""
+    from src.api import main
+
+    def broken_load(path):
+        raise ModuleNotFoundError("model needs another library version")
+
+    monkeypatch.setattr(main.joblib, "load", broken_load)
+    monkeypatch.setattr(main, "_MODELS", {})
+    monkeypatch.setattr(main, "version_mismatches", lambda: ["scikit-learn 1.0 (needs 1.9.1)"])
+    response = client.get("/products/2168", headers={"Origin": "http://localhost:5173"})
+    assert response.status_code == 500
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "scikit-learn 1.0 (needs 1.9.1)" in response.json()["detail"]
+    assert "pip install -r requirements.txt" in response.json()["detail"]
+
+
+def test_installed_libraries_match_requirements():
+    from src.api.main import version_mismatches
+
+    assert version_mismatches() == []
