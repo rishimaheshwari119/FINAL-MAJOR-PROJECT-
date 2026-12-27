@@ -2,7 +2,7 @@
 
 > Final Year Major Project • Academic Engineering Release  
 > Based on and extending: *"Detecting Fake Review Buyers Using Network Structure: Direct Evidence from Amazon"* (He et al., 2022).  
-> **Target Repository**: [https://github.com/rishimaheshwari119/Final-major-project](https://github.com/rishimaheshwari119/Final-major-project)  
+> **Target Repository**: [https://github.com/rishimaheshwari119/FINAL-MAJOR-PROJECT-](https://github.com/rishimaheshwari119/FINAL-MAJOR-PROJECT-)  
 
 ---
 
@@ -223,8 +223,8 @@ MAJOR-PROJECT/
 ### Backend Setup
 ```bash
 # Clone the repository
-git clone https://github.com/rishimaheshwari119/Final-major-project.git
-cd Final-major-project
+git clone https://github.com/rishimaheshwari119/FINAL-MAJOR-PROJECT-.git
+cd FINAL-MAJOR-PROJECT-
 
 # Create and activate virtual environment
 python3 -m venv venv
