@@ -257,6 +257,7 @@ export interface ModelMetricRecord {
   weighted_f1?: number;
   roc_auc: number;
   pr_auc: number;
+  mcc?: number;
   brier_score?: number;
   specificity?: number;
   sensitivity?: number;

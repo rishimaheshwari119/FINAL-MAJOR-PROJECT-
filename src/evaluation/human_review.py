@@ -1,15 +1,19 @@
 """When the model should hand a product to a person, and how much several models agree.
 
 This is Chow's reject option (survey: Hendrickx et al., 2024, arXiv:2107.11277): scores too close
-to 0.5 are not decided. The width of that band is chosen on development data only.
+to 0.5 are not decided. The width of that band is chosen on development data only, with a safety
+margin for the limited number of products (Geifman and El-Yaniv, 2017, arXiv:1705.08500).
+run_human_review.py compares it with conformal prediction (Szabadváry et al., 2025, arXiv:2506.21802).
 """
 
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from scipy.stats import beta
 
 TARGET_ACCURACY = 0.90
+CONFIDENCE = 0.90
 # Five different algorithms, all using the 28 features
 VOTING_MODELS = {
     "calibrated_review_network_image_xgboost": "XGBoost (calibrated)",
@@ -37,10 +41,27 @@ def score_band(y: np.ndarray, p: np.ndarray, half_width: float) -> dict[str, flo
     }
 
 
-def choose_half_width(y: np.ndarray, p: np.ndarray, target: float = TARGET_ACCURACY) -> float:
-    """Narrowest band that reaches the target accuracy on the products left to the model."""
+def accuracy_lower_bound(correct: int, total: int, confidence: float = CONFIDENCE) -> float:
+    """Accuracy that the true value exceeds with the given confidence (Clopper-Pearson)."""
+    return float(beta.ppf(1 - confidence, correct, total - correct + 1)) if correct else 0.0
+
+
+def choose_half_width(
+    y: np.ndarray, p: np.ndarray, target: float = TARGET_ACCURACY, confidence: float | None = CONFIDENCE
+) -> float:
+    """Narrowest band whose decided products reach the target accuracy.
+
+    With a confidence level, the lower bound of the accuracy must reach the target, not just the
+    measured value, because a measured value on limited data is often too good by luck.
+    """
+    p = np.asarray(p)
+    is_correct = (p >= 0.5) == (np.asarray(y) == 1)
     for half_width in np.arange(0, 0.5, 0.01).round(2):
-        if score_band(y, p, half_width)["accuracy_decided"] >= target:
+        decided = is_correct[~review_mask(p, half_width)]
+        if len(decided) == 0:
+            break
+        accuracy = decided.mean() if confidence is None else accuracy_lower_bound(decided.sum(), len(decided), confidence)
+        if accuracy >= target:
             return float(half_width)
     raise ValueError(f"No review band reaches {target:.0%} accuracy.")
 

@@ -133,13 +133,13 @@ export const ModelComparisonPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-600 border-b border-gray-200 font-semibold uppercase tracking-wider">
+              <thead className="bg-gray-50 text-gray-600 border-b border-gray-200 font-semibold uppercase">
                 <tr>
-                  <th className="py-2.5 px-3">Algorithm</th>
-                  <th className="py-2.5 px-3">Feature Group</th>
-                  <th className="py-2.5 px-3">Evaluation Protocol</th>
+                  <th className="py-2.5 px-2">Algorithm</th>
+                  <th className="py-2.5 px-2">Feature Group</th>
+                  <th className="py-2.5 px-2">Evaluation Protocol</th>
                   {SCORE_COLUMNS.map(([label]) => (
-                    <th key={label} className="py-2.5 px-3 text-right">{label}</th>
+                    <th key={label} className="py-2.5 px-2 text-right">{label}</th>
                   ))}
                 </tr>
               </thead>
@@ -154,15 +154,15 @@ export const ModelComparisonPage: React.FC = () => {
                         isSelected ? 'bg-blue-50/80 font-medium' : 'hover:bg-gray-50/70'
                       }`}
                     >
-                      <td className="py-2.5 px-3 font-sans font-medium text-gray-900">{algorithmName(m)}</td>
-                      <td className="py-2.5 px-3 font-sans text-gray-600">{m.feature_group ? featureLabel(m.feature_group) : '—'}</td>
-                      <td className="py-2.5 px-3 font-sans text-gray-600 text-[11px]">
+                      <td className="py-2.5 px-2 font-sans font-medium text-gray-900">{algorithmName(m)}</td>
+                      <td className="py-2.5 px-2 font-sans text-gray-600">{m.feature_group ? featureLabel(m.feature_group) : '—'}</td>
+                      <td className="py-2.5 px-2 font-sans text-gray-600 text-[11px]">
                         {protocolName(m)}
                       </td>
                       {SCORE_COLUMNS.map(([label, key]) => (
                         <td
                           key={label}
-                          className={`py-2.5 px-3 text-right ${
+                          className={`py-2.5 px-2 text-right ${
                             key === 'fake_f1' ? 'font-bold text-blue-600' : key === 'roc_auc' ? 'font-bold text-gray-900' : 'text-gray-700'
                           }`}
                         >

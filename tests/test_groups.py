@@ -78,6 +78,15 @@ def test_hidden_group_without_disguise_is_flagged(crowd):
     assert set(group["members"]) == set(hidden["reviewer"]) and group["score"] >= FLAG_SCORE
 
 
+def test_two_rings_joined_by_one_link_stay_two_groups():
+    """The bridge reviewers share three products, but that must not merge the rings."""
+    other = ring().assign(reviewer=lambda d: "x" + d["reviewer"], product=lambda d: "x" + d["product"])
+    first, second = ring()["reviewer"].iloc[0], other["reviewer"].iloc[0]
+    bridge = pd.concat([ring().head(3).assign(reviewer=r, product=["b1", "b2", "b3"]) for r in (first, second)])
+    groups = find_groups(pd.concat([ring(), other, bridge], ignore_index=True))
+    assert len(groups) == 2 and all(len({m[0] == "x" for m in g["members"]}) == 1 for g in groups)
+
+
 def test_copied_text_needs_two_writers_and_a_real_sentence():
     text = "This is the best brush that I have ever used."
     table = pd.DataFrame({"reviewer": ["a", "b", "c", "c"], "text": [text, text.upper(), "Great", None]})
@@ -90,7 +99,7 @@ def test_groups_endpoint_hides_real_ids_and_is_consistent():
     from src.api.main import app
 
     data = TestClient(app).get("/groups").json()
-    assert len(data["groups"]) == 18 and sum(g["flagged"] for g in data["groups"]) == 8
+    assert len(data["groups"]) == 50 and sum(g["flagged"] for g in data["groups"]) == 9
     for group in data["groups"]:
         assert group["flagged"] == is_suspicious(group["score"], group["copied_text"])
         assert group["score"] == pytest.approx(100 * np.mean(list(group["signals"].values())), abs=0.1)

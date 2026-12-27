@@ -16,6 +16,7 @@ from src.config import RANDOM_SEED
 
 MIN_SHARED = 3  # products two reviewers must have in common to be linked
 MIN_MEMBERS = 3
+RESOLUTION = 0.1  # a community is kept together only if more than about 10% of its pairs are linked
 MAX_REVIEWERS = 500  # a product with more active reviewers than this says little about who belongs together
 WINDOW_DAYS = 14
 FLAG_SCORE = 70
@@ -79,7 +80,7 @@ def find_groups(reviews: pd.DataFrame) -> list[dict]:
     graph = link_reviewers(reviews)
     own = {r: g for r, g in reviews[reviews["reviewer"].isin(graph)].groupby("reviewer")}
     groups = []
-    for members in nx.community.louvain_communities(graph, seed=RANDOM_SEED):
+    for members in nx.community.leiden_communities(graph, weight=None, resolution=RESOLUTION, seed=RANDOM_SEED):
         if len(members) >= MIN_MEMBERS:
             groups.append({"members": sorted(members), **score_group(pd.concat([own[m] for m in sorted(members)]))})
     return sorted(groups, key=lambda g: (-g["score"], g["members"]))

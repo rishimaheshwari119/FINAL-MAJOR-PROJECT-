@@ -34,6 +34,12 @@ def test_http_datasets_summary():
     assert len(data["available_feature_groups"]) >= 3
 
 
+def test_mcc_in_the_comparison_matches_the_one_measured_from_the_scores():
+    rows = client.get("/models/metrics").json()
+    mcc = {r["model"]: r["mcc"] for r in rows if r["experiment_id"] == "improved_review_network_image"}
+    assert mcc["tabicl"] == 0.7061 and mcc["random_forest"] == 0.6495 and mcc["dummy"] is None
+
+
 def test_http_models_metrics():
     response = client.get("/models/metrics")
     assert response.status_code == 200

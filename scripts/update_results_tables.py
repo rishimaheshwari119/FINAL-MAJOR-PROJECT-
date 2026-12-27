@@ -10,7 +10,7 @@ import re
 import joblib
 import pandas as pd
 
-from src.api.main import MODEL_REGISTRY
+from src.api.main import DEFAULT_MODEL, MODEL_REGISTRY
 from src.config import EXPERIMENT_DIR, MODEL_DIR, PROJECT_ROOT, TARGET
 from src.data.data_loader import load_product_data, split_dev_test
 from src.evaluation.metrics import compute_all_metrics
@@ -62,6 +62,13 @@ def build_tables() -> dict[str, str]:
         "cv": markdown(cv, {"model": "Model", "fake_f1_mean": "Fake F1", "fake_f1_std": "± std", "roc_auc_mean": "ROC-AUC",
                             "roc_auc_std": "± std", "pr_auc_mean": "PR-AUC", "accuracy_mean": "Accuracy"}),
         "saved_models": markdown(saved, {"model": "Model", "features": "Feature count", **scores, **calibration}),
+        "extra": markdown(pd.read_csv(EXPERIMENT_DIR / "EXTRA_METRICS.csv"),
+                          {"model": "Model", "mcc": "MCC", "balanced_accuracy": "Balanced accuracy", "pr_auc": "PR-AUC",
+                           "log_loss": "Log loss", "aurc": "AURC"}),
+        "review_rules": markdown(
+            pd.read_csv(EXPERIMENT_DIR / "REVIEW_RULE_TEST.csv").query("model_name == @DEFAULT_MODEL"),
+            {"rule": "Rule", "accuracy_decided": "Accuracy when it decides", "runs_reaching_target": "Runs that reach 90%",
+             "review_share": "Sent to a person", "false_alarm_rate": "False alarms", "missed_rate": "Missed fakes"}),
         "graph": markdown(pd.read_csv(EXPERIMENT_DIR / "GRAPH_ML_BENCHMARK.csv"), {"model": "Method", **scores}),
         "calibration": markdown(pd.read_csv(EXPERIMENT_DIR / "CALIBRATION_EVALUATION.csv"),
                                 {"calibration_method": "Method", **calibration, "roc_auc": "ROC-AUC", "fake_f1": "Fake F1"}),

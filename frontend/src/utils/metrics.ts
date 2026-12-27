@@ -12,13 +12,16 @@ export const isFinalTest = (m: ModelMetricRecord): boolean => protocolName(m).to
 export const byResult = (a: ModelMetricRecord, b: ModelMetricRecord): number =>
   Number(isFinalTest(b)) - Number(isFinalTest(a)) || (b.fake_f1 ?? 0) - (a.fake_f1 ?? 0);
 
-/** The five scores every results table shows, in order. */
+/** The scores every results table shows, in order. */
 export const SCORE_COLUMNS = [
   ['Accuracy', 'accuracy'],
   ['Precision', 'fake_precision'],
   ['Recall', 'fake_recall'],
   ['Fake F1', 'fake_f1'],
   ['ROC-AUC', 'roc_auc'],
+  ['PR-AUC', 'pr_auc'],
+  ['MCC', 'mcc'],
+  ['Brier', 'brier_score'],
 ] as const;
 
 export function downloadFile(content: string, type: string, filename: string): void {

@@ -41,6 +41,7 @@ from src.config import (
 from src.data.data_loader import load_product_data, split_dev_test
 from src.evaluation.explainability import FEATURE_LABELS, describe_effects, shapley_effects
 from src.evaluation.human_review import VOTING_MODELS, review_mask
+from src.evaluation.metrics import matthews_from_rates
 from src.evaluation.risk_score import compute_risk_score, compute_trust_adjusted_rating
 from src.graph.synthetic_rings import generate_synthetic_review_ring
 from src.models.clustering_pipeline import get_optimal_cluster_configuration
@@ -384,6 +385,7 @@ def get_model_registry():
 @app.get("/models/metrics")
 def get_metrics(model_name: Optional[str] = None, feature_group: Optional[str] = None):
     df = require_results("FINAL_EXPERIMENT_RESULTS.csv", "No experiment results registered yet.")
+    df["mcc"] = matthews_from_rates(df["fake_precision"], df["fake_recall"], df["specificity"], df["n_test"]).round(4)
     return to_records(filter_contains(df, model=model_name, feature_group=feature_group))
 
 

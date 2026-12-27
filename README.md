@@ -119,11 +119,11 @@ The embedding and GNN methods run on a 6-nearest-neighbour graph over the standa
 ### Extremist Reviewer Groups
 The *Reviewer Groups* page shows groups of people who gave extreme ratings to the same products. `src/graph/reviewer_groups.py` finds them in 693,929 public Amazon beauty reviews by 631,986 people:
 
-1. **Link** two people who reviewed at least 3 of the same products, and split the network into communities (Louvain).
+1. **Link** two people who reviewed at least 3 of the same products, and split the network into communities with the Leiden algorithm (Constant Potts Model). Unlike Louvain, Leiden guarantees that every community is connected inside.
 2. **Score** each group of 3 or more from 0 to 100, as the average of four shares: 5- or 1-star ratings, reviews within 14 days of another member's, member-product pairs that have a review, and members' reviews that go to the shared products.
 3. **Flag** a group at a score of 70, or if a quarter of its reviews copy another member's text.
 
-It finds 18 linked groups and flags 8 of them (45 people). The large groups it does not flag look like members of an official free-product programme. There are no labels for real paid groups, so the method was tested with 120 made-up groups per level of disguise: it flags 100% without disguise, 97% at 25%, 68% at 50% and 11% at 75%. When all reviews are dealt out at random, no group is flagged. A flag is a reason to look closer, not proof of payment.
+It finds 50 groups (300 people) and flags 9 of them (48 people). The groups it does not flag almost never have verified purchases and look like members of an official free-product programme. There are no labels for real paid groups, so the method was tested with 120 made-up groups per level of disguise: it flags 100% without disguise, 97% at 25%, 68% at 50% and 11% at 75%. When all reviews are dealt out at random, no group is flagged. A flag is a reason to look closer, not proof of payment.
 
 ## 11. Clustering & Unsupervised Anomaly Detection
 - **K-Means Sweep ($k=2 \dots 20$)**: Mathematical cluster separation reaches its global peak at $k=2$ with a Silhouette score of **0.2474** (Davies-Bouldin: **1.5681**, Calinski-Harabasz: **590.88**).
@@ -179,7 +179,7 @@ The web client is built with React 18, TypeScript, Vite, and Tailwind CSS with a
    - **Compare Products** (`/compare-products`): Two products side by side, with the features that explain the gap between their scores.
    - **Bulk Check** (`/bulk-check`): Upload a CSV and get the products back ranked by risk.
    - **Model Mistakes** (`/model-mistakes`): Every kind of holdout error, how those products differ, and the most confident wrong answers.
-3. **Model Comparison** (`/model-comparison`): Benchmark leaderboard comparing classifiers across accuracy, precision, recall, fake-class F1, and ROC-AUC with 3 filters (Algorithm, Feature Group, Protocol), F1 bar chart, and CSV export.
+3. **Model Comparison** (`/model-comparison`): Benchmark leaderboard comparing classifiers across accuracy, precision, recall, fake-class F1, ROC-AUC, PR-AUC, MCC and Brier score with 3 filters (Algorithm, Feature Group, Protocol), F1 bar chart, and CSV export.
 4. **Network Analysis** (`/network-analysis`): Interactive bipartite graph visualization distinguishing reviewer and product nodes, node inspector, PageRank, weighted degree, clustering coefficient, and eigenvector centrality.
 5. **Clustering & Explainability** (`/clustering-explainability`): Two simple tabs unifying unsupervised K-Means sweep analysis (optimal $k=2$, silhouette score, cluster size profiles) and TreeSHAP global feature attributions across review, network, and image modalities.
 6. **Reports & Exports** (`/reports`): Academic PDF report generator using `jsPDF` and `jspdf-autotable` producing genuine selectable-text PDF audit reports (Product Prediction Report, Model Comparison Report, Project Summary Report) along with CSV and JSON data exports.
@@ -202,7 +202,7 @@ MAJOR-PROJECT/
 │   ├── src/test/                # Vitest unit and integration test suites
 │   ├── package.json             # NPM package manifest
 │   └── vite.config.ts           # Vite build configuration
-├── tests/                       # Pytest Test Suite (77 automated tests)
+├── tests/                       # Pytest Test Suite (81 automated tests)
 │   ├── test_results.py          # Published numbers match code and data
 │   ├── test_api.py              # HTTP endpoint validation tests
 │   └── test_pipeline.py         # Leakage, GNN, Node2Vec, and calibration tests
@@ -292,7 +292,7 @@ chmod +x start_application.sh
 
 ## 20. Running Tests
 
-### Backend Test Suite (77 Tests)
+### Backend Test Suite (81 Tests)
 ```bash
 # Run pytest programmatically and generate verified test_report.json artifact:
 python scripts/generate_test_report.py
@@ -389,6 +389,36 @@ In development cross-validation, XGBoost Fake F1 rises from 0.751 (review only) 
 <!-- /results:calibration -->
 
 Isotonic calibration was selected on development data.
+
+### Extra Metrics (voting models, 28 features, holdout)
+<!-- results:extra -->
+| Model | MCC | Balanced accuracy | PR-AUC | Log loss | AURC |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| XGBoost (calibrated) | 0.6810 | 0.8376 | 0.9078 | 0.3542 | 0.0493 |
+| Random Forest | 0.6495 | 0.8254 | 0.8878 | 0.3750 | 0.0604 |
+| CatBoost | 0.6767 | 0.8385 | 0.9030 | 0.3615 | 0.0523 |
+| LightGBM (tuned) | 0.6767 | 0.8385 | 0.9073 | 0.3563 | 0.0516 |
+| TabICLv2 | 0.7061 | 0.8510 | 0.9262 | 0.3085 | 0.0383 |
+<!-- /results:extra -->
+
+- **MCC** uses all four outcomes (caught, missed, cleared, falsely flagged). 1 is perfect and 0 is guessing.
+- **Balanced accuracy** counts fake and genuine products equally.
+- **Log loss** punishes confident wrong scores. Lower is better.
+- **AURC** is the average error rate when the model decides only its most certain products first. Lower is better.
+
+### When a Person Should Decide
+Scores too close to 50% go to a person. The width of that range is chosen on development data so that the model is at least 90% accurate on the rest. A safety margin (a one-sided 90% Clopper-Pearson bound) is used because a measured 90% on limited data is often luck. The table chooses the range on one half of the development data and checks it on the other half, 300 times, for calibrated XGBoost:
+
+<!-- results:review_rules -->
+| Rule | Accuracy when it decides | Runs that reach 90% | Sent to a person | False alarms | Missed fakes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| band | 0.9015 | 0.5800 | 0.1295 | 0.0640 | 0.1163 |
+| band + margin | 0.9130 | 0.8433 | 0.1727 | 0.0522 | 0.0999 |
+| conformal | 0.9000 | 0.5167 | 0.1466 | 0.0854 | 0.0861 |
+| conformal + margin | 0.9120 | 0.8167 | 0.2001 | 0.0708 | 0.0709 |
+<!-- /results:review_rules -->
+
+Label-conditional conformal prediction ([Szabadváry et al., 2025](https://arxiv.org/abs/2506.21802)) was also tested. It misses fewer fakes but raises more false alarms and sends more products to a person, so the simpler range with the margin is used. On the holdout, calibrated XGBoost is 91.0% accurate on the 81.5% of products it decides itself. The other four voting models reach 88.5% to 90.6%, so the margin helps but is not a guarantee.
 
 All tables above are generated by `PYTHONPATH=. python scripts/update_results_tables.py`.
 

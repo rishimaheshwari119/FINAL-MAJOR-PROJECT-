@@ -159,8 +159,8 @@ const Results: React.FC<{ data: ReviewerGroupsResponse }> = ({ data }) => (
       <div>
         <h3 className="text-base font-bold text-gray-900">How do these groups behave?</h3>
         <p className="text-sm text-gray-600 mt-1">
-          The groups that were not flagged are mostly large and almost never have verified purchases. They look like people who get
-          free products through an official programme, which is allowed.
+          The groups that were not flagged give fewer 5-star ratings and almost never have verified purchases. They look like people
+          who get free products through an official programme, which is allowed.
         </p>
       </div>
       <table className="w-full text-sm">

@@ -5,12 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
+    balanced_accuracy_score,
     brier_score_loss,
     confusion_matrix,
     f1_score,
+    log_loss,
+    matthews_corrcoef,
     precision_recall_fscore_support,
     roc_auc_score,
 )
@@ -23,6 +27,34 @@ def compute_expected_calibration_error(y_true: np.ndarray, y_prob: np.ndarray, n
     return float(sum(
         np.mean(bins == b) * abs(y_true[bins == b].mean() - y_prob[bins == b].mean()) for b in np.unique(bins)
     ))
+
+
+def area_under_risk_coverage(y_true: np.ndarray, y_prob: np.ndarray) -> float:
+    """Average error rate when only the most certain 1, 2, ..., all products are decided. Lower is better."""
+    y_true, y_prob = np.asarray(y_true), np.asarray(y_prob)
+    wrong = ((y_prob >= 0.5) != (y_true == 1))[np.argsort(-np.abs(y_prob - 0.5), kind="stable")]
+    return float((np.cumsum(wrong) / np.arange(1, len(wrong) + 1)).mean())
+
+
+def extra_metrics(y_true: np.ndarray, y_prob: np.ndarray) -> dict[str, float]:
+    """Metrics that F1 and ROC-AUC miss: all four outcomes, both classes equally, and trust in the scores."""
+    y_pred = (np.asarray(y_prob) >= 0.5).astype(int)
+    return {
+        "mcc": float(matthews_corrcoef(y_true, y_pred)),
+        "balanced_accuracy": float(balanced_accuracy_score(y_true, y_pred)),
+        "pr_auc": float(average_precision_score(y_true, y_prob)),
+        "log_loss": float(log_loss(y_true, np.clip(y_prob, 1e-6, 1 - 1e-6))),
+        "aurc": area_under_risk_coverage(y_true, y_prob),
+    }
+
+
+def matthews_from_rates(precision: pd.Series, recall: pd.Series, specificity: pd.Series, n: pd.Series) -> pd.Series:
+    """Matthews correlation for saved results that hold rates but no confusion counts."""
+    false_alarm = 1 - specificity
+    fakes = (n * precision * false_alarm / (recall * (1 - precision) + precision * false_alarm)).round()
+    tp, tn = (recall * fakes).round(), (specificity * (n - fakes)).round()
+    fp, fn = n - fakes - tn, fakes - tp
+    return (tp * tn - fp * fn) / np.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
 
 
 def compute_all_metrics(y_true: np.ndarray, y_pred: np.ndarray, y_prob: np.ndarray | None = None) -> dict[str, Any]:

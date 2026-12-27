@@ -1,0 +1,21 @@
+model_name,rule,accuracy_decided,runs_reaching_target,review_share,false_alarm_rate,missed_rate
+calibrated_review_network_image_xgboost,band,0.9015,0.58,0.1295,0.064,0.1163
+calibrated_review_network_image_xgboost,band + margin,0.913,0.8433,0.1727,0.0522,0.0999
+calibrated_review_network_image_xgboost,conformal,0.9,0.5167,0.1466,0.0854,0.0861
+calibrated_review_network_image_xgboost,conformal + margin,0.912,0.8167,0.2001,0.0708,0.0709
+review_network_image_random_forest,band,0.9018,0.6,0.1506,0.065,0.1093
+review_network_image_random_forest,band + margin,0.9135,0.8367,0.2004,0.0517,0.0942
+review_network_image_random_forest,conformal,0.9002,0.5333,0.163,0.0837,0.0843
+review_network_image_random_forest,conformal + margin,0.9118,0.82,0.2182,0.0692,0.0697
+review_network_image_catboost,band,0.9017,0.5833,0.1279,0.0642,0.1159
+review_network_image_catboost,band + margin,0.913,0.8633,0.1682,0.0518,0.1012
+review_network_image_catboost,conformal,0.8999,0.5,0.1342,0.0867,0.0873
+review_network_image_catboost,conformal + margin,0.9122,0.8467,0.1799,0.0716,0.0733
+tuned_lightgbm,band,0.9008,0.5367,0.138,0.0624,0.1179
+tuned_lightgbm,band + margin,0.9131,0.86,0.1884,0.0483,0.1018
+tuned_lightgbm,conformal,0.8999,0.5267,0.1606,0.084,0.0847
+tuned_lightgbm,conformal + margin,0.912,0.84,0.204,0.0701,0.0708
+review_network_image_tabicl,band,0.9,0.4733,0.0534,0.0637,0.1376
+review_network_image_tabicl,band + margin,0.9114,0.8433,0.0957,0.0519,0.1195
+review_network_image_tabicl,conformal,0.8994,0.4567,0.0721,0.0841,0.1065
+review_network_image_tabicl,conformal + margin,0.9106,0.84,0.1146,0.0781,0.0811

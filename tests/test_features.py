@@ -11,7 +11,8 @@ from src.api.main import DEFAULT_MODEL, MODEL_REGISTRY, app
 from src.config import ALL_STRUCTURED_FEATURES, EXPERIMENT_DIR, TARGET
 from src.data.data_loader import load_product_data, split_dev_test
 from src.evaluation.explainability import FEATURE_LABELS, shapley_effects
-from src.evaluation.human_review import VOTING_MODELS, choose_half_width, score_band
+from src.evaluation.human_review import VOTING_MODELS, accuracy_lower_bound, choose_half_width, score_band
+from src.evaluation.metrics import area_under_risk_coverage, extra_metrics
 
 client = TestClient(app)
 
@@ -51,8 +52,25 @@ def test_every_feature_has_a_plain_label():
 
 def test_review_band_is_the_narrowest_that_reaches_the_target():
     y, p = np.array([1, 1, 0, 0, 1, 0]), np.array([0.9, 0.8, 0.1, 0.2, 0.45, 0.55])
-    assert choose_half_width(y, p, target=1.0) == 0.06
+    assert choose_half_width(y, p, target=1.0, confidence=None) == 0.06
     assert score_band(y, p, 0.06)["review_share"] == pytest.approx(2 / 6)
+
+
+def test_safety_margin_asks_for_more_than_the_measured_accuracy():
+    assert accuracy_lower_bound(90, 100) < 0.9 < accuracy_lower_bound(950, 1000)
+    assert accuracy_lower_bound(0, 10) == 0
+    rng = np.random.default_rng(0)
+    p = rng.random(1000)
+    y = (rng.random(1000) < p).astype(int)
+    assert choose_half_width(y, p) > choose_half_width(y, p, confidence=None)
+
+
+def test_extra_metrics_reward_errors_that_sit_near_the_middle():
+    y = np.array([1, 1, 0, 0])
+    unsure_error, sure_error = np.array([0.9, 0.45, 0.1, 0.2]), np.array([0.9, 0.05, 0.4, 0.2])
+    assert area_under_risk_coverage(y, unsure_error) == pytest.approx((0 + 0 + 0 + 1 / 4) / 4)
+    assert area_under_risk_coverage(y, sure_error) > area_under_risk_coverage(y, unsure_error)
+    assert extra_metrics(y, np.array([0.9, 0.8, 0.1, 0.2]))["mcc"] == 1
 
 
 def test_saved_review_band_matches_the_model_and_the_decision(holdout):

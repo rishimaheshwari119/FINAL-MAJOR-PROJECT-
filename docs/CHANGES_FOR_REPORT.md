@@ -18,8 +18,8 @@ Everything changed since the version of 3 November 2026. "Holdout" means the 666
 | Fake products in the dataset | 25.61% | **42.08%** |
 | Real fake share of the high-risk cluster (k = 2) | 90.82% | **79.24%** |
 | Top feature importance (clustering coefficient) | 1607% on the dashboard | **16.07%** |
-| Backend / frontend tests | 37 / 22 | **66 / 22** |
-| Dashboard pages | 6 | **9** |
+| Backend / frontend tests | 37 / 22 | **81 / 24** |
+| Dashboard pages | 6 | **10** |
 
 The gain of TabICLv2 over CatBoost in ROC-AUC (0.019 on the holdout, 95% interval 0.010 to 0.029) is statistically clear. Its F1 gain (0.014) is within chance, so do not call that one proven.
 
@@ -38,8 +38,16 @@ The gain of TabICLv2 over CatBoost in ROC-AUC (0.019 on the holdout, 95% interva
 
 **TabICLv2** (2026) is a transformer pretrained on synthetic tables. It reads the labelled products as examples and needs no training or tuning on our data. It beat CatBoost on ROC-AUC in all 10 cross-validation folds.
 
+**Leiden with the Constant Potts Model** replaces Louvain for splitting reviewers into groups. On hidden made-up groups it finds the same share as Louvain, so do not write that it is more accurate. It guarantees connected groups and gives smaller ones: the largest has 11 people, not 94.
+
+**Safety margin for the human-review range.** On 300 repeated splits, the range reaches 90% accuracy in 84% of runs for calibrated XGBoost, against 58% without the margin.
+
+**New metrics:** MCC, balanced accuracy, PR-AUC, log loss and AURC (see the README).
+
 Tried or considered, and left out:
 
+- **Conformal prediction with a reject option (2025):** misses fewer fakes, but raises more false alarms and sends more products to a person at the same accuracy.
+- **Averaging TabICLv2 with CatBoost or XGBoost:** no better than TabICLv2 alone in cross-validation.
 - **Review text score added to the models:** no gain beyond chance.
 - **TabPFN-3:** not tested, because its licence does not allow hosting it. Do not write that TabICLv2 beats it.
 
@@ -50,14 +58,15 @@ Tried or considered, and left out:
 | Why this score? | Product Checker | Bars show how much each feature raised or lowered the score (Shapley values). Works for every model, in English, Hindi and Hinglish |
 | What if? | Product Checker | Sliders change eight features and the score updates live |
 | Model vote | Product Checker | Five algorithms judge the same product |
-| Needs human review | Product Checker, Bulk Check | Scores from 35% to 65% go to a person |
+| Needs human review | Product Checker, Bulk Check | Scores from 32% to 68% go to a person |
+| Reviewer Groups | New page | Finds groups of people who gave extreme ratings to the same products |
 | Compare Products | New page | Explains the gap between two products' scores |
 | Bulk Check | New page | Ranks up to 5,000 products from a CSV file |
 | Model Mistakes | New page | Every type of holdout mistake, with examples |
 
 Results of these features (calibrated XGBoost, holdout):
 
-- Sending 14.9% of products to a person raises accuracy on the rest from 84.5% to 89.8%.
+- Sending 18.5% of products to a person raises accuracy on the rest from 84.5% to 91.0%.
 - When all five models say fake, 209 of 241 products (87%) are fake. When none does, 38 of 349 (11%) still are.
 - 59 fakes were missed and 44 genuine products were wrongly flagged. Missed fakes share 16 reviewers with other products (median); caught ones share 208.
 
@@ -75,8 +84,8 @@ Results of these features (calibrated XGBoost, holdout):
 ## 7. Report sections to update
 
 - **Abstract and conclusion:** best model and its scores.
-- **Literature review:** 24 papers with links in [RESEARCH_PAPERS.md](RESEARCH_PAPERS.md).
+- **Literature review:** 32 papers with links in [RESEARCH_PAPERS.md](RESEARCH_PAPERS.md).
 - **Method:** TabICLv2, Shapley explanations, human-review rule, choosing models by cross-validation.
 - **Results:** every number in section 1, and the results in section 4.
 - **Screenshots:** retake them. The saved ones do not show the new pages.
-- **Limitations:** the graph models use a similarity graph, not real reviewer links. The human-review rule reached 89.8%, just under its 90% target. Explanations describe the model, not the cause of fraud.
+- **Limitations:** the graph models use a similarity graph, not real reviewer links. The human-review rule reached its 90% target for two of the five models. Explanations describe the model, not the cause of fraud.
