@@ -10,14 +10,11 @@ export const Layout: React.FC = () => {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-gray-50">
-      {/* Sidebar */}
       <Sidebar />
 
-      {/* Main Container */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <Header />
 
-        {/* Offline Notification if API Disconnected */}
         {!isOnline && (
           <div className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 flex items-center justify-between text-xs text-amber-900">
             <div className="flex items-center gap-2">
@@ -32,11 +29,9 @@ export const Layout: React.FC = () => {
           </div>
         )}
 
-        {/* Scrollable Content */}
         <main className="flex-1 overflow-y-auto p-6 md:p-8">
           <Outlet />
 
-          {/* Academic Footer */}
           <footer className="mt-12 pt-6 border-t border-gray-200 text-center text-xs text-gray-500">
             <p className="font-medium text-gray-600">
               Fake Review Detection Using Machine Learning and Network Analysis

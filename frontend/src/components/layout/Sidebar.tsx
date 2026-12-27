@@ -8,6 +8,9 @@ import {
   Network,
   Layers,
   FileText,
+  GitCompare,
+  ListChecks,
+  CircleHelp,
   Shield,
   ChevronLeft,
   ChevronRight,
@@ -28,9 +31,24 @@ export const Sidebar: React.FC = () => {
       icon: CheckCircle2,
     },
     {
+      path: '/compare-products',
+      label: 'Compare Products',
+      icon: GitCompare,
+    },
+    {
+      path: '/bulk-check',
+      label: 'Bulk Check',
+      icon: ListChecks,
+    },
+    {
       path: '/model-comparison',
       label: 'Model Comparison',
       icon: BarChart3,
+    },
+    {
+      path: '/model-mistakes',
+      label: 'Model Mistakes',
+      icon: CircleHelp,
     },
     {
       path: '/network-analysis',
@@ -55,7 +73,6 @@ export const Sidebar: React.FC = () => {
         sidebarCollapsed ? 'w-20' : 'w-64'
       }`}
     >
-      {/* Top Header & Navigation */}
       <div>
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
           <div className="flex items-center gap-3 overflow-hidden">
@@ -80,7 +97,6 @@ export const Sidebar: React.FC = () => {
           </button>
         </div>
 
-        {/* Navigation Links — Exactly 4 Pages */}
         <nav className="p-3 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -105,9 +121,7 @@ export const Sidebar: React.FC = () => {
         </nav>
       </div>
 
-      {/* Bottom Status Section */}
       <div className="p-4 border-t border-slate-800 space-y-3">
-        {/* Backend Online/Offline Status */}
         <div
           className={`flex items-center gap-2 rounded-lg bg-slate-950/50 border border-slate-800 p-2.5 text-xs ${
             sidebarCollapsed ? 'justify-center' : ''

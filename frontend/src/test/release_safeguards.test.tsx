@@ -3,7 +3,6 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { ProductCheckerPage } from '../pages/ProductChecker';
 import { NetworkAnalysisPage } from '../pages/NetworkAnalysis';
-import { ModelAnalysisPage } from '../pages/ModelAnalysis';
 import { AppProvider } from '../context/AppContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as api from '../services/api';
@@ -81,34 +80,6 @@ describe('Release Sign-off Safeguards & Fallback Elimination Tests', () => {
     await waitFor(() => {
       expect(screen.getByText(/Reviewer-Product Network Analysis/i)).toBeInTheDocument();
       expect(screen.getByText(/Synthetic Demonstration Graph Disclosure/i)).toBeInTheDocument();
-    });
-  });
-
-  it('ModelAnalysis: displays model metrics table and tab headers', async () => {
-    vi.spyOn(api, 'getModelMetrics').mockResolvedValue([
-      {
-        experiment_id: 'EXP-1',
-        model: 'LightGBM Model',
-        feature_group: 'review_network_image',
-        accuracy: 0.85,
-        fake_precision: 0.82,
-        fake_recall: 0.81,
-        fake_f1: 0.815,
-        roc_auc: 0.92,
-        evaluation_type: 'Final independent test',
-      },
-    ]);
-
-    const Wrapper = createWrapper();
-    render(
-      <Wrapper>
-        <ModelAnalysisPage />
-      </Wrapper>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(/Machine Learning & Anomaly Analysis/i)).toBeInTheDocument();
-      expect(screen.getByText(/Holdout Model Leaderboard/i)).toBeInTheDocument();
     });
   });
 });

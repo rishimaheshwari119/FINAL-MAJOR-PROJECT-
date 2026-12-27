@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""
-Generate Verified Pytest Test Report Artifact.
-
-Runs pytest programmatically across tests/, collects individual test outcomes,
-and exports a structured JSON artifact to outputs/test_report.json.
-This ensures frontend reports and academic sign-offs display verified test telemetry.
-"""
+"""Run pytest and save the outcome of every test to outputs/test_report.json, which the Reports page shows."""
 
 from __future__ import annotations
 
@@ -21,7 +15,7 @@ import pytest
 
 
 class TestReportCollector:
-    """Pytest plugin hook collector for test run metrics."""
+    """Collect the result of each test while pytest runs."""
 
     def __init__(self):
         self.passed = 0

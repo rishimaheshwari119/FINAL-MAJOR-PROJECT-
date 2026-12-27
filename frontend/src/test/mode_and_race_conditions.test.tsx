@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { DashboardPage } from '../pages/Dashboard';
-import { ModelAnalysisPage } from '../pages/ModelAnalysis';
 import { AppProvider } from '../context/AppContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as api from '../services/api';
@@ -83,37 +82,5 @@ describe('Frontend Data Rendering & Race Condition Safeguards', () => {
     expect(screen.getByText('0.8345')).toBeInTheDocument();
     expect(screen.getByText('4,500')).toBeInTheDocument();
     spy.mockRestore();
-  });
-
-  it('Model Analysis renders dynamic metrics without hardcoded static profiles', async () => {
-    const mockClustering = {
-      optimal_k: 2,
-      optimal_silhouette: 0.2891,
-      davies_bouldin_score: 1.45,
-      calinski_harabasz_score: 620.1,
-      sweep_metrics: [
-        { k: 2, silhouette: 0.2891, davies_bouldin: 1.45, calinski_harabasz: 620.1 },
-        { k: 3, silhouette: 0.2100, davies_bouldin: 1.82, calinski_harabasz: 510.3 },
-      ],
-      k2_profiles: [
-        { cluster: 0, size: 2800, ground_truth_fake_prevalence: 0.25 },
-        { cluster: 1, size: 527, ground_truth_fake_prevalence: 0.95 },
-      ],
-    };
-
-    const spyClust = vi.spyOn(api, 'getClusteringDetails').mockResolvedValue(mockClustering as any);
-
-    const Wrapper = createWrapper();
-    render(
-      <Wrapper>
-        <ModelAnalysisPage />
-      </Wrapper>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(/Machine Learning & Anomaly Analysis/i)).toBeInTheDocument();
-    });
-
-    spyClust.mockRestore();
   });
 });

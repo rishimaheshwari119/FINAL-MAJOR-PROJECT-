@@ -1,10 +1,4 @@
-"""
-Clustering and Anomaly Detection Pipeline.
-
-Implements K-Means sweep (k=2..20) with Silhouette, Davies-Bouldin, and Calinski-Harabasz
-scores, alongside Isolation Forest and DBSCAN anomaly detection.
-Preserves clear distinction between model-predicted fake probabilities and ground truth labels.
-"""
+"""K-means clustering and Isolation Forest anomaly detection."""
 
 from __future__ import annotations
 
@@ -35,11 +29,7 @@ def evaluate_kmeans_sweep(
     k_max: int = 20,
     sample_size_silhouette: int | None = 5000,
 ) -> pd.DataFrame:
-    """Evaluate K-Means clustering across a range of cluster counts k=k_min..k_max.
-
-    Returns DataFrame with columns:
-      k, inertia, silhouette, davies_bouldin, calinski_harabasz
-    """
+    """Run k-means for every k in the range and score each result."""
     scaler = StandardScaler()
     X = scaler.fit_transform(df[features])
 
@@ -54,7 +44,6 @@ def evaluate_kmeans_sweep(
         db_score = davies_bouldin_score(X, labels)
         ch_score = calinski_harabasz_score(X, labels)
 
-        # Silhouette computation
         if sample_size_silhouette and len(X) > sample_size_silhouette:
             sil = silhouette_score(
                 X, labels, sample_size=sample_size_silhouette, random_state=RANDOM_SEED
@@ -83,7 +72,7 @@ def analyze_clusters(
     features: list[str] = REVIEW_NETWORK_FEATURES,
     p_fake_preds: np.ndarray | None = None,
 ) -> pd.DataFrame:
-    """Analyze cluster-level characteristics, separating predicted from ground-truth fake rates."""
+    """Describe each cluster, with real and predicted fake rates kept separate."""
     df_analysis = df.copy()
     df_analysis["cluster_ID"] = cluster_labels
 
@@ -100,18 +89,15 @@ def analyze_clusters(
             "share_of_total": len(grp) / len(df_analysis),
         }
 
-        # Ground truth if available
         if has_ground_truth:
             rec["ground_truth_fake_prevalence"] = float(grp[TARGET].mean())
             rec["ground_truth_fake_count"] = int(grp[TARGET].sum())
 
-        # Model predicted probabilities
         if p_fake_preds is not None:
             rec["mean_p_fake_predicted"] = float(grp["p_fake_pred"].mean())
             rec["pct_predicted_fake_threshold_05"] = float((grp["p_fake_pred"] >= 0.5).mean())
             rec["pct_predicted_fake_threshold_07"] = float((grp["p_fake_pred"] >= 0.7).mean())
 
-        # Feature means
         for f in features:
             rec[f"mean_{f}"] = float(grp[f].mean())
 
@@ -129,7 +115,7 @@ def run_isolation_forest_anomaly(
     features: list[str] = REVIEW_NETWORK_FEATURES,
     contamination: float = 0.1,
 ) -> pd.DataFrame:
-    """Run Isolation Forest to detect anomalous products based on network and review features."""
+    """Flag unusual products with an Isolation Forest."""
     scaler = StandardScaler()
     X = scaler.fit_transform(df[features])
 
@@ -156,74 +142,32 @@ def run_isolation_forest_anomaly(
 def get_optimal_cluster_configuration(
     sweep_path: Path | str | None = None,
     selection_criterion: str = "max_silhouette",
-    dataset_identifier: str = "amazon_electronics_multimodal",
+    dataset_identifier: str = "product_level_data_without_img_feats",
 ) -> dict[str, Any]:
-    """Calculate the optimal clustering configuration from actual saved sweep results.
-
-    Returns a dictionary with nullable fields if missing, with zero hardcoded defaults.
-    """
-    if sweep_path is None:
-        target_path = EXPERIMENT_DIR / "KMEANS_SWEEP_METRICS.csv"
+    """Return the k with the best silhouette in the saved sweep; values are None without a sweep file."""
+    path = Path(sweep_path or EXPERIMENT_DIR / "KMEANS_SWEEP_METRICS.csv")
+    k_values: list[int] = []
+    k = silhouette = davies_bouldin = calinski_harabasz = None
+    if path.exists():
+        sweep = pd.read_csv(path)
+        best = sweep.loc[sweep["silhouette"].idxmax()]
+        k_values, k = [int(v) for v in sweep["k"]], int(best["k"])
+        silhouette, davies_bouldin, calinski_harabasz = (
+            round(float(best[c]), 4) for c in ("silhouette", "davies_bouldin", "calinski_harabasz")
+        )
     else:
-        target_path = Path(sweep_path)
+        logger.warning("K-Means sweep metrics file not found at %s", path)
 
-    if not target_path.exists():
-        logger.warning("K-Means sweep metrics file not found at %s", target_path)
-        return {
-            "available_k_values": [],
-            "selected_k": None,
-            "selection_criterion": selection_criterion,
-            "silhouette_score": None,
-            "davies_bouldin_score": None,
-            "calinski_harabasz_score": None,
-            "cluster_count": None,
-            "dataset_identifier": dataset_identifier,
-            "result_source": "unavailable",
-            "optimal_k": None,
-            "optimal_silhouette": None,
-        }
-
-    try:
-        df_sw = pd.read_csv(target_path)
-        if df_sw.empty or "k" not in df_sw.columns or "silhouette" not in df_sw.columns:
-            raise ValueError("K-Means sweep CSV is empty or missing required columns 'k' / 'silhouette'.")
-
-        available_k = [int(val) for val in df_sw["k"].dropna().tolist()]
-        opt_idx = df_sw["silhouette"].idxmax()
-        opt_row = df_sw.loc[opt_idx]
-
-        selected_k = int(opt_row["k"])
-        sil_score = round(float(opt_row["silhouette"]), 4)
-        db_score = round(float(opt_row["davies_bouldin"]), 4) if "davies_bouldin" in opt_row and pd.notnull(opt_row["davies_bouldin"]) else None
-        ch_score = round(float(opt_row["calinski_harabasz"]), 4) if "calinski_harabasz" in opt_row and pd.notnull(opt_row["calinski_harabasz"]) else None
-
-        return {
-            "available_k_values": available_k,
-            "selected_k": selected_k,
-            "selection_criterion": selection_criterion,
-            "silhouette_score": sil_score,
-            "davies_bouldin_score": db_score,
-            "calinski_harabasz_score": ch_score,
-            "cluster_count": selected_k,
-            "dataset_identifier": dataset_identifier,
-            "result_source": target_path.name,
-            "optimal_k": selected_k,
-            "optimal_silhouette": sil_score,
-        }
-    except Exception as exc:
-        logger.error("Failed to parse K-Means sweep metrics from %s: %s", target_path, exc)
-        return {
-            "available_k_values": [],
-            "selected_k": None,
-            "selection_criterion": selection_criterion,
-            "silhouette_score": None,
-            "davies_bouldin_score": None,
-            "calinski_harabasz_score": None,
-            "cluster_count": None,
-            "dataset_identifier": dataset_identifier,
-            "result_source": "unavailable",
-            "optimal_k": None,
-            "optimal_silhouette": None,
-        }
-
-
+    return {
+        "available_k_values": k_values,
+        "selected_k": k,
+        "selection_criterion": selection_criterion,
+        "silhouette_score": silhouette,
+        "davies_bouldin_score": davies_bouldin,
+        "calinski_harabasz_score": calinski_harabasz,
+        "cluster_count": k,
+        "dataset_identifier": dataset_identifier,
+        "result_source": path.name if path.exists() else "unavailable",
+        "optimal_k": k,
+        "optimal_silhouette": silhouette,
+    }

@@ -23,11 +23,9 @@ import { Boxes, Sparkles } from 'lucide-react';
 export const ClusteringExplainabilityPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'clustering' | 'shap'>('clustering');
 
-  // Clustering State
   const [clustering, setClustering] = useState<ClusteringDetailsResponse | null>(null);
   const [loadingClustering, setLoadingClustering] = useState<boolean>(true);
 
-  // SHAP State
   const [shapData, setShapData] = useState<GlobalShapResponse | null>(null);
   const [loadingShap, setLoadingShap] = useState<boolean>(true);
 
@@ -58,29 +56,25 @@ export const ClusteringExplainabilityPage: React.FC = () => {
     fetchShap();
   }, []);
 
-  // Format clustering sweep chart data
   const sweepChartData = (clustering?.sweep_metrics || []).map((s) => ({
     k: `k=${s.k}`,
     silhouette: parseFloat((s.silhouette * 100).toFixed(1)),
   }));
 
-  // Format SHAP top feature chart data
   const topShapChartData = (shapData?.features || []).slice(0, 10).map((f) => ({
     feature: f.feature,
-    importance: parseFloat((f.percent_importance * 100).toFixed(1)),
+    importance: parseFloat(f.percent_importance.toFixed(1)),
     group: f.modality,
   }));
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      {/* Page Title & Navigation Tabs */}
       <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
         <h2 className="text-base font-bold text-gray-900">Clustering & SHAP Explainability</h2>
         <p className="text-xs text-gray-500 mt-1">
-          Unsupervised graph clustering analysis and TreeSHAP global feature attributions across review, network, and image dimensions.
+          How products group together, and which features matter most to the model.
         </p>
 
-        {/* Two Simple Tabs */}
         <div className="flex border-b border-gray-200 mt-4 space-x-6 text-sm">
           <button
             onClick={() => setActiveTab('clustering')}
@@ -108,17 +102,13 @@ export const ClusteringExplainabilityPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ───────────────────────────────────────────────────────────── */}
-      {/* TAB 1: CLUSTERING */}
-      {/* ───────────────────────────────────────────────────────────── */}
       {activeTab === 'clustering' && (
         <div className="space-y-6">
-          {/* Key Metrics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
               <span className="text-xs text-gray-500 uppercase font-semibold">Selected K</span>
               <div className="text-2xl font-bold font-mono text-gray-900 mt-2">
-                k = {clustering?.optimal_k || 2}
+                k = {clustering?.optimal_k ?? '—'}
               </div>
               <span className="text-xs text-gray-500 mt-1 block">Optimal cluster count</span>
             </div>
@@ -126,7 +116,7 @@ export const ClusteringExplainabilityPage: React.FC = () => {
             <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
               <span className="text-xs text-gray-500 uppercase font-semibold">Silhouette Score</span>
               <div className="text-2xl font-bold font-mono text-blue-600 mt-2">
-                {clustering?.optimal_silhouette ? clustering.optimal_silhouette.toFixed(4) : '0.2474'}
+                {clustering?.optimal_silhouette ? clustering.optimal_silhouette.toFixed(4) : '—'}
               </div>
               <span className="text-xs text-gray-500 mt-1 block">Global maximum separation</span>
             </div>
@@ -136,9 +126,9 @@ export const ClusteringExplainabilityPage: React.FC = () => {
               <div className="text-2xl font-bold font-mono text-emerald-600 mt-2">
                 {clustering?.k2_profiles?.[0]
                   ? `${(clustering.k2_profiles[0].ground_truth_fake_prevalence * 100).toFixed(1)}%`
-                  : '27.4%'}
+                  : '—'}
               </div>
-              <span className="text-xs text-gray-500 mt-1 block">Normal buyer profile (2,752 items)</span>
+              <span className="text-xs text-gray-500 mt-1 block">{clustering?.k2_profiles?.[0]?.n_products.toLocaleString() ?? '—'} products, lower co-review degree</span>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
@@ -146,13 +136,12 @@ export const ClusteringExplainabilityPage: React.FC = () => {
               <div className="text-2xl font-bold font-mono text-red-600 mt-2">
                 {clustering?.k2_profiles?.[1]
                   ? `${(clustering.k2_profiles[1].ground_truth_fake_prevalence * 100).toFixed(1)}%`
-                  : '90.8%'}
+                  : '—'}
               </div>
-              <span className="text-xs text-gray-500 mt-1 block">Anomalous fraud ring cluster (575 items)</span>
+              <span className="text-xs text-gray-500 mt-1 block">{clustering?.k2_profiles?.[1]?.n_products.toLocaleString() ?? '—'} products, higher co-review degree</span>
             </div>
           </div>
 
-          {/* Cluster Profile Table */}
           <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm space-y-3">
             <h3 className="text-sm font-bold text-gray-900">Optimal K=2 Partitioning Profiles</h3>
             {loadingClustering ? (
@@ -176,7 +165,7 @@ export const ClusteringExplainabilityPage: React.FC = () => {
                           <td className="py-2.5 px-3 font-sans font-bold text-gray-900">Cluster {p.cluster_ID}</td>
                           <td className="py-2.5 px-3 text-right text-gray-800">{p.n_products.toLocaleString()}</td>
                           <td className="py-2.5 px-3 text-right text-gray-600">
-                            {((p.n_products / 3327) * 100).toFixed(1)}%
+                            {(p.share_of_total * 100).toFixed(1)}%
                           </td>
                           <td
                             className={`py-2.5 px-3 text-right font-bold ${
@@ -203,7 +192,6 @@ export const ClusteringExplainabilityPage: React.FC = () => {
             )}
           </div>
 
-          {/* Simple Silhouette Sweep Line Chart */}
           <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
             <h3 className="text-sm font-bold text-gray-900 mb-1">K-Means Silhouette Score Sweep (k = 2 to 20)</h3>
             <p className="text-xs text-gray-500 mb-4">Cluster separation peaks at k=2, isolating anomalous fraud clusters without ground-truth supervision.</p>
@@ -225,25 +213,21 @@ export const ClusteringExplainabilityPage: React.FC = () => {
         </div>
       )}
 
-      {/* ───────────────────────────────────────────────────────────── */}
-      {/* TAB 2: SHAP EXPLAINABILITY */}
-      {/* ───────────────────────────────────────────────────────────── */}
       {activeTab === 'shap' && (
         <div className="space-y-6">
-          {/* Modality Breakdown Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
               <span className="text-xs text-gray-500 uppercase font-semibold">Review Dynamics Contribution</span>
               <div className="text-2xl font-bold font-mono text-gray-900 mt-2">
-                {shapData?.modality_breakdown?.review ? `${shapData.modality_breakdown.review.toFixed(1)}%` : '42.0%'}
+                {shapData?.modality_breakdown?.review ? `${shapData.modality_breakdown.review.toFixed(1)}%` : '—'}
               </div>
               <span className="text-xs text-gray-500 mt-1 block">Rating velocities & text properties</span>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
-              <span className="text-xs text-gray-500 uppercase font-semibold">Network Topology Contribution</span>
+              <span className="text-xs text-gray-500 uppercase font-semibold">Network Contribution</span>
               <div className="text-2xl font-bold font-mono text-blue-600 mt-2">
-                {shapData?.modality_breakdown?.network ? `${shapData.modality_breakdown.network.toFixed(1)}%` : '35.4%'}
+                {shapData?.modality_breakdown?.network ? `${shapData.modality_breakdown.network.toFixed(1)}%` : '—'}
               </div>
               <span className="text-xs text-gray-500 mt-1 block">Bipartite degree & clustering coefficients</span>
             </div>
@@ -251,18 +235,17 @@ export const ClusteringExplainabilityPage: React.FC = () => {
             <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
               <span className="text-xs text-gray-500 uppercase font-semibold">Image Cosine Similarity</span>
               <div className="text-2xl font-bold font-mono text-gray-900 mt-2">
-                {shapData?.modality_breakdown?.image ? `${shapData.modality_breakdown.image.toFixed(1)}%` : '22.6%'}
+                {shapData?.modality_breakdown?.image ? `${shapData.modality_breakdown.image.toFixed(1)}%` : '—'}
               </div>
               <span className="text-xs text-gray-500 mt-1 block">ResNet duplicate image features</span>
             </div>
           </div>
 
-          {/* Top Feature Importance Chart */}
           <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
             <h3 className="text-sm font-bold text-gray-900 mb-1">Top Feature Importances (TreeSHAP)</h3>
             <p className="text-xs text-gray-500 mb-4">Mean absolute SHAP value impact across all 28 feature dimensions (%).</p>
             {loadingShap ? (
-              <p className="text-xs text-gray-500 py-8 text-center">Loading TreeSHAP attributions from backend...</p>
+              <p className="text-xs text-gray-500 py-8 text-center">Loading feature importances...</p>
             ) : (
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -285,7 +268,6 @@ export const ClusteringExplainabilityPage: React.FC = () => {
             )}
           </div>
 
-          {/* Top Features Table */}
           <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm space-y-3">
             <h3 className="text-sm font-bold text-gray-900">Top 10 Feature Dimensions</h3>
             <div className="border border-gray-200 rounded-lg overflow-hidden">
@@ -305,7 +287,7 @@ export const ClusteringExplainabilityPage: React.FC = () => {
                       <td className="py-2.5 px-3 font-sans font-medium text-gray-900">{f.feature}</td>
                       <td className="py-2.5 px-3 font-sans capitalize text-gray-600">{f.modality}</td>
                       <td className="py-2.5 px-3 text-right font-bold text-blue-600">
-                        {(f.percent_importance * 100).toFixed(2)}%
+                        {f.percent_importance.toFixed(2)}%
                       </td>
                     </tr>
                   ))}

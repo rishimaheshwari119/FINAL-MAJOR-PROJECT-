@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""
-Capture end-to-end full-page screenshots of the 6 application pages.
-Runs headless Chrome with virtual-time-budget to ensure full React hydration and chart rendering.
-"""
+"""Take a full-page screenshot of the main dashboard pages with headless Chrome."""
 
 import subprocess
 import time

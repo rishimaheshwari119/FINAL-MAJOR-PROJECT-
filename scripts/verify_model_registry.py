@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""
-Verify every model in MODEL_REGISTRY:
-- Model identifier
-- Artifact path
-- Load result
-- Prediction result
-- Probability support
-- Calibration status
-- Error, if any
-"""
+"""Load every registered model, make one prediction with it, and print what works."""
 
 import os
 os.environ["MPLCONFIGDIR"] = "/tmp/mpl"
@@ -68,7 +59,6 @@ def main():
             })
             continue
 
-        # Test prediction with schema
         try:
             req_feats = info["required_features"]
             df_sample = pd.DataFrame([{f: 0.5 for f in req_feats}])

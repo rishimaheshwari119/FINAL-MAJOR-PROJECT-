@@ -1,9 +1,4 @@
-"""
-Synthetic Fake-Review-Ring Simulation and Robustness Evaluation.
-
-Injects synthetic coordinated reviewer rings into product graphs and evaluates
-model detection recall, precision, specificity, and false positive rates under controlled noise.
-"""
+"""Plant a simulated fraud ring in a review graph and test how well simple rules find it."""
 
 from __future__ import annotations
 
@@ -28,11 +23,11 @@ def generate_synthetic_review_ring(
     honest_reviews_per_user: int = 3,
     random_seed: int = RANDOM_SEED,
 ) -> Tuple[pd.DataFrame, Set[str], Set[str]]:
-    """Generate a synthetic bipartite review dataset with an injected fraudulent review ring."""
+    """Make up honest reviews, then add a ring of reviewers who all review the same products."""
     rng = np.random.default_rng(random_seed)
     records = []
 
-    # 1. Background honest interactions
+    # Honest reviews
     honest_rev_ids = [f"honest_rev_{i}" for i in range(n_honest_reviewers)]
     honest_prod_ids = [f"honest_prod_{j}" for j in range(n_honest_products)]
 
@@ -46,7 +41,7 @@ def generate_synthetic_review_ring(
                 "is_fake_review": 0,
             })
 
-    # 2. Injected coordinated fraud ring
+    # The fraud ring
     ring_rev_ids = [f"ring_rev_{i}" for i in range(n_ring_reviewers)]
     target_prod_ids = [f"target_prod_{j}" for j in range(n_target_products)]
 
@@ -74,10 +69,7 @@ def evaluate_ring_robustness(
     ring_sizes: List[int] = [5, 10, 20, 30, 50],
     random_seeds: List[int] = [42, 123],
 ) -> pd.DataFrame:
-    """Evaluate detection robustness under varying ring sizes and background noise levels.
-
-    Evaluates both Recall AND Precision, Specificity, FPR, and Confusion Matrix metrics.
-    """
+    """Test two simple rules on rings of different sizes and with different amounts of noise."""
     from src.graph.graph_builder import build_projected_product_graph, extract_graph_features
 
     results = []

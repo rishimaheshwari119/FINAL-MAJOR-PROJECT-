@@ -1,18 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import {
-  getModelRegistry,
-  predictProduct,
-  getProductDetails,
-} from '../../services/api';
-import { ModelRegistryItem, PredictionResponse } from '../../types';
-import {
-  Search,
-  CheckCircle,
-  AlertTriangle,
-  Layers,
-  ArrowRight,
-} from 'lucide-react';
+import { checkProduct, getModelRegistry } from '../../services/api';
+import { DecisionBadge } from '../../components/DecisionBadge';
+import { EffectBars } from '../../components/EffectBars';
+import { ModelVotes } from '../../components/ModelVotes';
+import { WhatIf } from '../../components/WhatIf';
+import { errorMessage, formatPercent, parseProductId } from '../../utils/format';
+import { ModelRegistryItem, PredictionResponse, ProductDetails } from '../../types';
+import { Search, AlertTriangle } from 'lucide-react';
 
 export const ProductCheckerPage: React.FC = () => {
   const { selectedModel, setSelectedModel, setLastPrediction } = useApp();
@@ -21,8 +16,8 @@ export const ProductCheckerPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [prediction, setPrediction] = useState<PredictionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [product, setProduct] = useState<ProductDetails | null>(null);
 
-  // Load available models from FastAPI registry
   useEffect(() => {
     const fetchModels = async () => {
       try {
@@ -43,9 +38,8 @@ export const ProductCheckerPage: React.FC = () => {
   const handleCheckProduct = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
-    const cleanId = productIdInput.trim();
-    const numId = Number(cleanId);
-    if (!cleanId || isNaN(numId) || numId <= 0) {
+    const id = parseProductId(productIdInput);
+    if (id === null) {
       setError('Please enter a valid numeric Product ID.');
       setPrediction(null);
       return;
@@ -56,52 +50,38 @@ export const ProductCheckerPage: React.FC = () => {
     setPrediction(null);
 
     try {
-      // 1. Fetch exact features for this Product ID from backend
-      const productData = await getProductDetails(numId);
-      if (!productData || !productData.features) {
-        throw new Error(`Product ID #${cleanId} not found in the verified dataset.`);
-      }
-
-      // 2. Submit exact corresponding features to selected model
-      const result = await predictProduct({
-        product_ID: numId,
-        displayed_rating: productData.displayed_rating || 4.5,
-        model_name: selectedModel,
-        features: productData.features,
-      });
-
-      setPrediction(result);
-      setLastPrediction(result);
-    } catch (err: any) {
-      console.error('Prediction failed:', err);
-      setError(err.message || 'Failed to predict product fraud risk. Ensure backend is running.');
+      const result = await checkProduct(id, selectedModel);
+      setProduct(result.product);
+      setPrediction(result.prediction);
+      setLastPrediction(result.prediction);
+    } catch (err) {
+      setError(errorMessage(err, 'Prediction failed. Check that the backend is running.'));
     } finally {
       setLoading(false);
     }
   };
 
+  // All from the 20% holdout, including two the default model gets wrong (#1452, #1174)
   const sampleProducts = [
-    { id: '2168', label: 'Product #2168 (Fake: 99.6% Risk)' },
-    { id: '2212', label: 'Product #2212 (Fake: 95.7% Risk)' },
-    { id: '1080', label: 'Product #1080 (Fake: 77.8% Risk)' },
-    { id: '205', label: 'Product #205 (Genuine: Low Risk)' },
-    { id: '1', label: 'Product #1 (Genuine: Low Risk)' },
+    { id: '2168', label: '#2168 (labelled fake)' },
+    { id: '1080', label: '#1080 (labelled fake)' },
+    { id: '1452', label: '#1452 (labelled fake)' },
+    { id: '728', label: '#728 (labelled genuine)' },
+    { id: '1174', label: '#1174 (labelled genuine)' },
   ];
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Search & Configuration Card */}
       <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm space-y-5">
         <div>
           <h2 className="text-base font-bold text-gray-900">Product Review Risk Checker</h2>
           <p className="text-xs text-gray-500 mt-1">
-            Analyze review dynamics and co-review network centralities using calibrated machine learning models.
+            Check one product, see why it got its score, and test what would change it.
           </p>
         </div>
 
         <form onSubmit={handleCheckProduct} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Product ID Input */}
             <div>
               <label htmlFor="product-id-input" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 Product ID
@@ -122,7 +102,6 @@ export const ProductCheckerPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Model Selection Dropdown */}
             <div>
               <label htmlFor="model-select" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 Evaluation Model
@@ -145,7 +124,6 @@ export const ProductCheckerPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick Sample Selector */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="text-xs text-gray-500">Quick Samples:</span>
             {sampleProducts.map((p) => (
@@ -164,7 +142,6 @@ export const ProductCheckerPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Submit Button */}
           <div className="pt-2">
             <button
               type="submit"
@@ -178,7 +155,6 @@ export const ProductCheckerPage: React.FC = () => {
         </form>
       </div>
 
-      {/* Error Message */}
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg text-xs flex items-start gap-2">
           <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-600" />
@@ -186,8 +162,8 @@ export const ProductCheckerPage: React.FC = () => {
         </div>
       )}
 
-      {/* Prediction Output Section */}
-      {prediction && (
+      {prediction && product && (
+        <>
         <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm space-y-6">
           <div className="border-b border-gray-100 pb-3 flex items-center justify-between">
             <div>
@@ -201,35 +177,20 @@ export const ProductCheckerPage: React.FC = () => {
             </span>
           </div>
 
-          {/* 4 Core Summary Cards */}
+          {product.in_training_data && (
+            <p className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+              The models were trained on this product, so this score looks more accurate than it would on a new product.
+            </p>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Predicted Class */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <span className="text-xs text-gray-500 uppercase font-semibold">Predicted Class</span>
+              <span className="text-xs text-gray-500 uppercase font-semibold">Decision</span>
               <div className="mt-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold uppercase ${
-                    prediction.is_fake_prediction
-                      ? 'bg-red-100 text-red-800 border border-red-200'
-                      : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                  }`}
-                >
-                  {prediction.is_fake_prediction ? (
-                    <>
-                      <AlertTriangle size={13} />
-                      Fake Review Manipulation
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle size={13} />
-                      Genuine Review Profile
-                    </>
-                  )}
-                </span>
+                <DecisionBadge decision={prediction.decision} />
               </div>
             </div>
 
-            {/* Fake Probability */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <span className="text-xs text-gray-500 uppercase font-semibold">Fake Probability</span>
               <div className="mt-2">
@@ -242,7 +203,6 @@ export const ProductCheckerPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Risk Score out of 100 */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <span className="text-xs text-gray-500 uppercase font-semibold">Risk Score</span>
               <div className="mt-2">
@@ -253,7 +213,6 @@ export const ProductCheckerPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Risk Category */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <span className="text-xs text-gray-500 uppercase font-semibold">Risk Category</span>
               <div className="mt-2">
@@ -275,14 +234,19 @@ export const ProductCheckerPage: React.FC = () => {
             </div>
           </div>
 
-          {/* English Explanation */}
-          {prediction.explanation_english && (
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 leading-relaxed space-y-1">
-              <span className="font-semibold text-gray-900 block">Model Explanation:</span>
-              <p>{prediction.explanation_english}</p>
-            </div>
+          {prediction.decision === 'REVIEW' && prediction.review_band && (
+            <p className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+              The model is not sure. It hands scores between {formatPercent(prediction.review_band[0], 0)} and{' '}
+              {formatPercent(prediction.review_band[1], 0)} to a person instead of guessing.
+            </p>
           )}
+
+          <EffectBars prediction={prediction} />
         </div>
+
+        <WhatIf key={`what-if-${product.product_ID}-${prediction.model_name}`} product={product} modelName={prediction.model_name} />
+        <ModelVotes key={`votes-${product.product_ID}`} productId={product.product_ID} />
+        </>
       )}
     </div>
   );

@@ -1,198 +1,343 @@
 {
   "status": "passed",
-  "total_tests": 37,
-  "passed": 37,
+  "total_tests": 66,
+  "passed": 66,
   "failed": 0,
   "skipped": 0,
-  "duration_seconds": 3.67,
-  "test_execution_date": "2026-11-03T05:03:59.695517+00:00",
+  "duration_seconds": 67.91,
+  "test_execution_date": "2026-12-27T13:31:35.576224+00:00",
   "environment": "Python 3.14.6 \u2022 pytest 9.2.0 \u2022 Darwin",
   "test_command": "pytest tests/ -v",
   "tests": [
     {
       "nodeid": "tests/test_api.py::test_http_health",
       "outcome": "passed",
-      "duration": 0.0035
+      "duration": 0.005
     },
     {
       "nodeid": "tests/test_api.py::test_http_datasets_summary",
       "outcome": "passed",
-      "duration": 0.0104
+      "duration": 0.012
     },
     {
       "nodeid": "tests/test_api.py::test_http_models_metrics",
       "outcome": "passed",
-      "duration": 0.0055
+      "duration": 0.011
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_valid_payload",
       "outcome": "passed",
-      "duration": 0.0417
+      "duration": 0.028
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_28_features_multimodal",
       "outcome": "passed",
-      "duration": 0.0116
+      "duration": 0.015
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_image_model_missing_image_features_rejects_422",
       "outcome": "passed",
-      "duration": 0.0014
+      "duration": 0.003
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_review_only_12_features",
       "outcome": "passed",
-      "duration": 0.0096
+      "duration": 0.012
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_network_only_4_features",
       "outcome": "passed",
-      "duration": 0.0088
+      "duration": 0.008
     },
     {
       "nodeid": "tests/test_api.py::test_http_model_registry",
       "outcome": "passed",
-      "duration": 0.0013
+      "duration": 0.003
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_missing_core_features_rejects_422",
       "outcome": "passed",
-      "duration": 0.001
+      "duration": 0.003
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_invalid_rating_range_rejects_422",
       "outcome": "passed",
-      "duration": 0.0011
+      "duration": 0.003
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_disallowed_model_rejects_400",
       "outcome": "passed",
-      "duration": 0.001
+      "duration": 0.01
     },
     {
       "nodeid": "tests/test_api.py::test_http_product_details_protects_ground_truth",
       "outcome": "passed",
-      "duration": 0.0067
+      "duration": 0.113
     },
     {
       "nodeid": "tests/test_api.py::test_http_product_not_found_returns_404",
       "outcome": "passed",
-      "duration": 0.0013
+      "duration": 0.007
     },
     {
       "nodeid": "tests/test_api.py::test_http_clustering_summary",
       "outcome": "passed",
-      "duration": 0.1027
+      "duration": 0.007
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_calibrated_model",
       "outcome": "passed",
-      "duration": 0.0202
+      "duration": 0.028
     },
     {
       "nodeid": "tests/test_api.py::test_http_predict_all_registered_models",
       "outcome": "passed",
-      "duration": 0.561
+      "duration": 23.717
     },
     {
       "nodeid": "tests/test_api.py::test_http_dashboard_overview",
       "outcome": "passed",
-      "duration": 0.0086
+      "duration": 0.011
     },
     {
       "nodeid": "tests/test_api.py::test_http_products_list",
       "outcome": "passed",
-      "duration": 0.0028
+      "duration": 0.004
     },
     {
       "nodeid": "tests/test_api.py::test_http_experiments_registry",
       "outcome": "passed",
-      "duration": 0.0026
+      "duration": 0.003
     },
     {
       "nodeid": "tests/test_api.py::test_http_explainability_global",
       "outcome": "passed",
-      "duration": 0.002
+      "duration": 0.004
     },
     {
       "nodeid": "tests/test_api.py::test_http_clustering_details",
       "outcome": "passed",
-      "duration": 0.0049
+      "duration": 0.007
     },
     {
       "nodeid": "tests/test_api.py::test_http_network_endpoints",
       "outcome": "passed",
-      "duration": 0.0151
+      "duration": 0.017
     },
     {
       "nodeid": "tests/test_api.py::test_http_system_environment",
       "outcome": "passed",
-      "duration": 0.0208
+      "duration": 0.026
     },
     {
       "nodeid": "tests/test_api.py::test_http_system_test_report",
       "outcome": "passed",
-      "duration": 0.0019
+      "duration": 0.004
     },
     {
       "nodeid": "tests/test_pipeline.py::test_deterministic_fixture_validation",
       "outcome": "passed",
-      "duration": 0.0015
+      "duration": 0.003
     },
     {
       "nodeid": "tests/test_pipeline.py::test_metrics_computation",
       "outcome": "passed",
-      "duration": 0.0071
+      "duration": 0.005
     },
     {
       "nodeid": "tests/test_pipeline.py::test_risk_score_and_boundaries",
       "outcome": "passed",
-      "duration": 0.0001
+      "duration": 0.0
     },
     {
       "nodeid": "tests/test_pipeline.py::test_probability_calibration_evaluation",
       "outcome": "passed",
-      "duration": 0.1154
+      "duration": 0.192
     },
     {
       "nodeid": "tests/test_pipeline.py::test_bipartite_graph_collision_prevention",
       "outcome": "passed",
-      "duration": 0.0003
+      "duration": 0.0
     },
     {
       "nodeid": "tests/test_pipeline.py::test_trainable_graphsage_neural_network",
       "outcome": "passed",
-      "duration": 0.0051
+      "duration": 0.008
     },
     {
       "nodeid": "tests/test_pipeline.py::test_node2vec_skipgram_embeddings",
       "outcome": "passed",
-      "duration": 0.2136
+      "duration": 0.316
     },
     {
       "nodeid": "tests/test_pipeline.py::test_real_dataset_loading_integration",
       "outcome": "passed",
-      "duration": 0.0218
+      "duration": 0.027
     },
     {
       "nodeid": "tests/test_pipeline.py::test_ucsd_dataset_loading_integration",
       "outcome": "passed",
-      "duration": 0.0477
+      "duration": 0.072
     },
     {
       "nodeid": "tests/test_pipeline.py::test_standalone_demo_workflow",
       "outcome": "passed",
-      "duration": 0.2369
+      "duration": 0.434
     },
     {
       "nodeid": "tests/test_pipeline.py::test_holdout_isolation_regression",
       "outcome": "passed",
-      "duration": 0.2289
+      "duration": 0.415
     },
     {
       "nodeid": "tests/test_pipeline.py::test_calibration_isolation_and_persistence",
       "outcome": "passed",
-      "duration": 0.1126
+      "duration": 0.2
+    },
+    {
+      "nodeid": "tests/test_results.py::test_graphsage_scores_line_up_with_test_labels",
+      "outcome": "passed",
+      "duration": 1.114
+    },
+    {
+      "nodeid": "tests/test_results.py::test_calibration_file_comes_from_the_real_holdout",
+      "outcome": "passed",
+      "duration": 0.002
+    },
+    {
+      "nodeid": "tests/test_results.py::test_registry_synthetic_scores_match_the_simulation",
+      "outcome": "passed",
+      "duration": 0.002
+    },
+    {
+      "nodeid": "tests/test_results.py::test_dashboard_best_model_is_chosen_by_cross_validation",
+      "outcome": "passed",
+      "duration": 0.01
+    },
+    {
+      "nodeid": "tests/test_results.py::test_product_details_flag_training_products",
+      "outcome": "passed",
+      "duration": 0.032
+    },
+    {
+      "nodeid": "tests/test_results.py::test_network_graph_centralities_are_computed_from_its_edges[0.0]",
+      "outcome": "passed",
+      "duration": 0.014
+    },
+    {
+      "nodeid": "tests/test_results.py::test_network_graph_centralities_are_computed_from_its_edges[0.1]",
+      "outcome": "passed",
+      "duration": 0.017
+    },
+    {
+      "nodeid": "tests/test_results.py::test_network_graph_centralities_are_computed_from_its_edges[0.4]",
+      "outcome": "passed",
+      "duration": 0.011
+    },
+    {
+      "nodeid": "tests/test_results.py::test_doc_tables_match_result_files",
+      "outcome": "passed",
+      "duration": 6.436
+    },
+    {
+      "nodeid": "tests/test_results.py::test_tabicl_runs_next_to_xgboost_and_reproduces_its_score",
+      "outcome": "passed",
+      "duration": 5.133
+    },
+    {
+      "nodeid": "tests/test_features.py::test_shapley_effects_match_the_exact_answer",
+      "outcome": "passed",
+      "duration": 0.001
+    },
+    {
+      "nodeid": "tests/test_features.py::test_effects_add_up_to_the_score_for_every_kind_of_model[calibrated_review_network_image_xgboost]",
+      "outcome": "passed",
+      "duration": 0.099
+    },
+    {
+      "nodeid": "tests/test_features.py::test_effects_add_up_to_the_score_for_every_kind_of_model[review_network_image_random_forest]",
+      "outcome": "passed",
+      "duration": 0.088
+    },
+    {
+      "nodeid": "tests/test_features.py::test_effects_add_up_to_the_score_for_every_kind_of_model[review_network_image_catboost]",
+      "outcome": "passed",
+      "duration": 0.024
+    },
+    {
+      "nodeid": "tests/test_features.py::test_effects_add_up_to_the_score_for_every_kind_of_model[tuned_lightgbm]",
+      "outcome": "passed",
+      "duration": 0.035
+    },
+    {
+      "nodeid": "tests/test_features.py::test_effects_add_up_to_the_score_for_every_kind_of_model[review_network_image_tabicl]",
+      "outcome": "passed",
+      "duration": 23.04
+    },
+    {
+      "nodeid": "tests/test_features.py::test_effects_add_up_to_the_score_for_every_kind_of_model[review_network_image_stacking]",
+      "outcome": "passed",
+      "duration": 0.337
+    },
+    {
+      "nodeid": "tests/test_features.py::test_effects_add_up_to_the_score_for_every_kind_of_model[network_only_xgboost]",
+      "outcome": "passed",
+      "duration": 0.012
+    },
+    {
+      "nodeid": "tests/test_features.py::test_every_feature_has_a_plain_label",
+      "outcome": "passed",
+      "duration": 0.0
+    },
+    {
+      "nodeid": "tests/test_features.py::test_review_band_is_the_narrowest_that_reaches_the_target",
+      "outcome": "passed",
+      "duration": 0.0
+    },
+    {
+      "nodeid": "tests/test_features.py::test_saved_review_band_matches_the_model_and_the_decision",
+      "outcome": "passed",
+      "duration": 0.463
+    },
+    {
+      "nodeid": "tests/test_features.py::test_what_if_changes_the_score_and_ranges_cover_every_feature",
+      "outcome": "passed",
+      "duration": 0.044
+    },
+    {
+      "nodeid": "tests/test_features.py::test_votes",
+      "outcome": "passed",
+      "duration": 4.743
+    },
+    {
+      "nodeid": "tests/test_features.py::test_bulk_sample_can_be_uploaded_and_hides_labels",
+      "outcome": "passed",
+      "duration": 0.253
+    },
+    {
+      "nodeid": "tests/test_features.py::test_bulk_reports_bad_rows_instead_of_guessing",
+      "outcome": "passed",
+      "duration": 0.038
+    },
+    {
+      "nodeid": "tests/test_features.py::test_bulk_rejects_unusable_files[a,b\\n1,2\\n-missing 28 columns]",
+      "outcome": "passed",
+      "duration": 0.002
+    },
+    {
+      "nodeid": "tests/test_features.py::test_bulk_rejects_unusable_files[csv1-1 to 5000 products]",
+      "outcome": "passed",
+      "duration": 0.003
+    },
+    {
+      "nodeid": "tests/test_features.py::test_bulk_rejects_unusable_files[a,b\\n\"1,2\\n3-not a readable CSV]",
+      "outcome": "passed",
+      "duration": 0.002
+    },
+    {
+      "nodeid": "tests/test_features.py::test_error_summary_counts_every_holdout_mistake",
+      "outcome": "passed",
+      "duration": 0.222
     }
   ]
 }

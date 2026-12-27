@@ -6,6 +6,9 @@ import { ProductCheckerPage } from './pages/ProductChecker';
 import { ModelComparisonPage } from './pages/ModelComparison';
 import { NetworkAnalysisPage } from './pages/NetworkAnalysis';
 import { ClusteringExplainabilityPage } from './pages/ClusteringExplainability';
+import { CompareProductsPage } from './pages/CompareProducts';
+import { BulkCheckPage } from './pages/BulkCheck';
+import { ModelMistakesPage } from './pages/ModelMistakes';
 import { ReportsPage } from './pages/Reports';
 
 export const routes = [
@@ -26,8 +29,20 @@ export const routes = [
         element: <ProductCheckerPage />,
       },
       {
+        path: 'compare-products',
+        element: <CompareProductsPage />,
+      },
+      {
+        path: 'bulk-check',
+        element: <BulkCheckPage />,
+      },
+      {
         path: 'model-comparison',
         element: <ModelComparisonPage />,
+      },
+      {
+        path: 'model-mistakes',
+        element: <ModelMistakesPage />,
       },
       {
         path: 'network-analysis',
@@ -41,7 +56,7 @@ export const routes = [
         path: 'reports',
         element: <ReportsPage />,
       },
-      // Legacy redirects to maintain compatibility
+      // Old addresses
       {
         path: 'model-analysis',
         element: <Navigate to="/model-comparison" replace />,

@@ -21,23 +21,22 @@
 
 ### Reference Product IDs for Testing in Product Checker
 
-When testing the **Product Checker** (`/product-checker`), use these verified Product IDs from the dataset:
+Scores from the default model, `calibrated_review_network_image_xgboost`. Only products outside the training data show how the model does on unseen products.
 
-#### Coordinated Fake / High-Risk Products (`fake = 1`)
-- **Product `#2168`** $\to$ **99.6% Fake Probability** (Extreme Coordinated Ring, Risk Score: 99.6, High Risk)
-- **Product `#2212`** $\to$ **95.7% Fake Probability** (Concentrated 5-Star Velocity, Risk Score: 95.7, High Risk)
-- **Product `#2111`** $\to$ **92.3% Fake Probability** (High Clustering Coefficient, Risk Score: 92.3, High Risk)
-- **Product `#2560`** $\to$ **86.8% Fake Probability** (Manipulated Ratings, Risk Score: 86.8, High Risk)
-- **Product `#3052`** $\to$ **84.5% Fake Probability** (Risk Score: 84.5, High Risk)
-- **Product `#1080`** $\to$ **77.8% Fake Probability** (Risk Score: 77.8, High Risk)
-- **Product `#918`** $\to$ **77.6% Fake Probability** (Risk Score: 77.6, High Risk)
-
-#### Genuine / Normal Products (`fake = 0`)
-- **Product `#205`** $\to$ **1.3% Fake Probability** (Genuine Profile, Risk Score: 1.3, Low Risk)
-- **Product `#1`** $\to$ **0.0% Fake Probability** (Organic Review Baseline, Risk Score: 0.0, Low Risk)
-- **Product `#2`** $\to$ **0.5% Fake Probability** (Organic Reviews, Risk Score: 0.5, Low Risk)
-- **Product `#1217`** $\to$ **2.1% Fake Probability** (Verified Buyer Baseline, Risk Score: 2.1, Low Risk)
-- **Product `#1090`** $\to$ **1.8% Fake Probability** (Organic Normal Reviews, Risk Score: 1.8, Low Risk)
+| Product ID | Label | Risk score | Tier | In training data |
+| :--- | :--- | :--- | :--- | :--- |
+| 2168 | fake | 99.6 | High | no |
+| 2212 | fake | 95.7 | High | yes |
+| 2111 | fake | 92.3 | High | yes |
+| 2560 | fake | 86.8 | High | yes |
+| 3052 | fake | 53.0 | Moderate | yes |
+| 1080 | fake | 77.8 | High | no |
+| 918 | fake | 77.6 | High | yes |
+| 205 | genuine | 1.3 | Low | yes |
+| 1 | genuine | 32.4 | Moderate | no |
+| 2 | genuine | 6.3 | Low | yes |
+| 1217 | genuine | 30.6 | Moderate | yes |
+| 1090 | genuine | 31.1 | Moderate | no |
 
 ---
 

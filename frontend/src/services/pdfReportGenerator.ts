@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import autoTable, { UserOptions } from 'jspdf-autotable';
 import {
   PredictionResponse,
   ModelMetricRecord,
@@ -7,53 +7,92 @@ import {
   ClusteringDetailsResponse,
   GlobalShapResponse,
 } from '../types';
+import { formatNumber } from '../utils/format';
+import { SCORE_COLUMNS, algorithmName, isFinalTest } from '../utils/metrics';
 
-const DISCLAIMER_TEXT =
-  'Predictions and risk scores are model-based estimates and should not be treated as proof of fraudulent activity.';
+type Color = [number, number, number];
+const BLUE: Color = [37, 99, 235];
+const DARK: Color = [15, 23, 42];
+const SLATE: Color = [51, 65, 85];
+const GRAY: Color = [100, 116, 139];
+const LINE: Color = [226, 232, 240];
+const WHITE: Color = [255, 255, 255];
+const MARGIN = 14;
 
-const PROJECT_TITLE =
-  'Fake Review Detection Using Machine Learning and Network Analysis';
+const DISCLAIMER =
+  'Disclaimer: Predictions and risk scores are model-based estimates and should not be treated as proof of fraudulent activity.';
+const PROJECT_TITLE = 'Fake Review Detection Using Machine Learning and Network Analysis';
+const DEPARTMENT = 'Department of Computer Science & Engineering';
 
-/**
- * 1. Product Prediction Report (PDF)
- */
+/** An A4 report that tracks the current vertical position. */
+class Report {
+  readonly doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  private readonly width = this.doc.internal.pageSize.getWidth();
+  private readonly height = this.doc.internal.pageSize.getHeight();
+  y = 44;
+
+  constructor(title: string, projectLine: string, generatedSuffix = '') {
+    this.text(title, 18, 16, BLUE, 'bold');
+    this.text(PROJECT_TITLE, 25, 10, [30, 41, 59], 'bold');
+    this.text(`${DEPARTMENT} • ${projectLine}`, 30, 8.5, GRAY);
+    this.text(`Generated: ${new Date().toLocaleString()}${generatedSuffix}`, 34, 8.5, GRAY);
+    this.rule(37);
+  }
+
+  private text(content: string | string[], y: number, size: number, color: Color, style = 'normal', x = MARGIN) {
+    this.doc.setFontSize(size);
+    this.doc.setFont('helvetica', style);
+    this.doc.setTextColor(...color);
+    this.doc.text(content, x, y);
+  }
+
+  private rule(y: number) {
+    this.doc.setDrawColor(...LINE);
+    this.doc.setLineWidth(0.4);
+    this.doc.line(MARGIN, y, this.width - MARGIN, y);
+  }
+
+  heading(content: string, gapAfter: number) {
+    this.text(content, this.y, 11, DARK, 'bold');
+    this.y += gapAfter;
+  }
+
+  paragraph(content: string, gapAfter = 6) {
+    this.doc.setFontSize(8.5);
+    this.doc.setFont('helvetica', 'normal');
+    const lines: string[] = this.doc.splitTextToSize(content, this.width - 2 * MARGIN);
+    this.text(lines, this.y, 8.5, SLATE);
+    this.y += lines.length * 4.2 + gapAfter;
+  }
+
+  table(options: UserOptions, fontSize = 7.5) {
+    autoTable(this.doc, {
+      startY: this.y,
+      theme: 'striped',
+      headStyles: { fillColor: BLUE, textColor: WHITE, fontStyle: 'bold' },
+      styles: { fontSize, cellPadding: 2, font: 'helvetica' },
+      margin: { left: MARGIN, right: MARGIN },
+      ...options,
+    });
+    this.y = (this.doc as any).lastAutoTable.finalY + 8;
+  }
+
+  /** Add the disclaimer and page number to every page, then download the file. */
+  save(filename: string) {
+    const pages = this.doc.getNumberOfPages();
+    for (let page = 1; page <= pages; page++) {
+      this.doc.setPage(page);
+      this.rule(this.height - 12);
+      this.text(DISCLAIMER, this.height - 7, 7, GRAY);
+      this.text(`Page ${page} of ${pages}`, this.height - 7, 7, GRAY, 'normal', this.width - 25);
+    }
+    this.doc.save(`${filename}_${Date.now()}.pdf`);
+  }
+}
+
 export function generateProductPredictionPdf(prediction: PredictionResponse): void {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const pageWidth = doc.internal.pageSize.getWidth();
-
-  // Primary Academic Header (Blue #2563eb)
-  doc.setTextColor(37, 99, 235);
-  doc.setFontSize(16);
-  doc.setFont('helvetica', 'bold');
-  doc.text('PRODUCT PREDICTION AUDIT REPORT', 14, 18);
-
-  // Subtitle & Project Name
-  doc.setTextColor(30, 41, 59);
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'bold');
-  doc.text(PROJECT_TITLE, 14, 25);
-
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Department of Computer Science & Engineering • Major Project`, 14, 30);
-  doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 34);
-
-  // Divider line
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.4);
-  doc.line(14, 37, pageWidth - 14, 37);
-
-  // Section 1: Prediction Verdict
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('1. Prediction Verdict & Risk Assessment', 14, 44);
-
-  const verdictText = prediction.is_fake_prediction
-    ? 'FAKE REVIEW MANIPULATION DETECTED'
-    : 'GENUINE REVIEW PROFILE';
-
+  const report = new Report('PRODUCT PREDICTION REPORT', 'Major Project');
+  const verdictText = { FAKE: 'LIKELY FAKE', GENUINE: 'LIKELY GENUINE', REVIEW: 'NEEDS HUMAN REVIEW' }[prediction.decision];
   const riskTableData = [
     ['Product ID', `#${prediction.product_ID || 'Not specified'}`],
     ['Evaluated Model', prediction.model_name],
@@ -63,141 +102,49 @@ export function generateProductPredictionPdf(prediction: PredictionResponse): vo
     ['Continuous Fraud Risk Score', `${prediction.risk_score} / 100`],
     ['Assigned Risk Tier', prediction.risk_tier.replace('_', ' ')],
     ['Trust-Adjusted Rating', `${prediction.trust_adjusted_rating.toFixed(2)} Stars`],
-    ['Calibration Method', prediction.calibration_method || 'Isotonic Regression'],
+    ['Calibration Method', prediction.calibration_method || 'None'],
   ];
 
-  autoTable(doc, {
-    startY: 47,
-    head: [['Parameter', 'Evaluated Value']],
-    body: riskTableData,
-    theme: 'striped',
-    headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255], fontStyle: 'bold' },
-    styles: { fontSize: 8.5, cellPadding: 2.2, font: 'helvetica' },
-    columnStyles: {
-      0: { fontStyle: 'bold', cellWidth: 55 },
-      1: { cellWidth: 'auto' },
-    },
-    margin: { left: 14, right: 14 },
-  });
-
-  // Section 2: Explanation & Attribution
-  let currentY = (doc as any).lastAutoTable.finalY + 8;
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('2. Algorithmic Explanation & Behavioral Attribution', 14, currentY);
-
-  currentY += 5;
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-  const splitExplanation = doc.splitTextToSize(
-    prediction.explanation_english || 'No textual explanation returned by model pipeline.',
-    pageWidth - 28
+  report.heading('1. Prediction Verdict & Risk Assessment', 3);
+  report.table(
+    { head: [['Parameter', 'Evaluated Value']], body: riskTableData, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 55 } } },
+    8.5
   );
-  doc.text(splitExplanation, 14, currentY);
-  currentY += splitExplanation.length * 4.2 + 6;
 
-  // Section 3: Methodology & Dataset Context
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('3. Evaluation Protocol & Data Integrity Notes', 14, currentY);
+  report.heading('2. Why This Score', 5);
+  report.paragraph(prediction.explanation_english || 'No explanation available.');
 
-  currentY += 5;
-  const protocolText =
-    'This product prediction is evaluated using pre-extracted multi-modal features combining review text dynamics, reviewer-product bipartite graph centralities (PageRank, weighted degree, and clustering coefficient), and product image cosine similarities. Probabilities are strictly calibrated to prevent overconfident synthetic misclassifications.';
-  const splitProtocol = doc.splitTextToSize(protocolText, pageWidth - 28);
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text(splitProtocol, 14, currentY);
-
-  // Footer Disclaimer & Page Number
-  const footerY = doc.internal.pageSize.getHeight() - 14;
-  doc.setDrawColor(226, 232, 240);
-  doc.line(14, footerY - 4, pageWidth - 14, footerY - 4);
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Disclaimer: ${DISCLAIMER_TEXT}`, 14, footerY);
-  doc.text('Page 1 of 1', pageWidth - 25, footerY);
-
-  // Save to file
-  doc.save(`Product_Report_${prediction.product_ID || 'sample'}_${Date.now()}.pdf`);
+  report.heading('3. Notes', 5);
+  report.paragraph(
+    'The model uses up to three kinds of features: review behaviour, the shared-reviewer network and image similarity. The table above says whether this probability is calibrated.'
+  );
+  report.save(`Product_Report_${prediction.product_ID || 'sample'}`);
 }
 
-/**
- * 2. Model Comparison Report (PDF)
- */
 export function generateModelComparisonPdf(metrics: ModelMetricRecord[]): void {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const pageWidth = doc.internal.pageSize.getWidth();
+  const report = new Report('MODEL COMPARISON & BENCHMARK REPORT', 'Major Project', ` • Evaluated Records: ${metrics.length}`);
 
-  // Header
-  doc.setTextColor(37, 99, 235);
-  doc.setFontSize(16);
-  doc.setFont('helvetica', 'bold');
-  doc.text('MODEL COMPARISON & BENCHMARK REPORT', 14, 18);
+  // Chosen by development CV; ranking on the holdout score would bias it upwards.
+  const bestHoldout = metrics
+    .filter((m) => typeof m.cv_fake_f1 === 'number')
+    .sort((a, b) => b.cv_fake_f1! - a.cv_fake_f1!)[0];
 
-  doc.setTextColor(30, 41, 59);
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'bold');
-  doc.text(PROJECT_TITLE, 14, 25);
-
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Department of Computer Science & Engineering • Major Project`, 14, 30);
-  doc.text(`Generated: ${new Date().toLocaleString()} • Evaluated Records: ${metrics.length}`, 14, 34);
-
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.4);
-  doc.line(14, 37, pageWidth - 14, 37);
-
-  // Best Holdout Model Highlight
-  const holdoutModels = metrics.filter(
-    (m) => m.evaluation_type?.toLowerCase().includes('final') || m.evaluation_protocol?.toLowerCase().includes('80')
-  );
-  const bestHoldout = holdoutModels.length > 0
-    ? [...holdoutModels].sort((a, b) => (b.fake_f1 || 0) - (a.fake_f1 || 0))[0]
-    : null;
-
-  let startY = 43;
   if (bestHoldout) {
-    doc.setFontSize(9.5);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    doc.text(
-      `Best Verified Holdout Model: ${bestHoldout.model} (Fake F1: ${bestHoldout.fake_f1?.toFixed(4)}, ROC-AUC: ${bestHoldout.roc_auc?.toFixed(4)})`,
-      14,
-      startY
+    report.heading(
+      `Best by Cross-Validation: ${bestHoldout.model} (Holdout Fake F1 ${formatNumber(bestHoldout.fake_f1)}, ROC-AUC ${formatNumber(bestHoldout.roc_auc)})`,
+      6
     );
-    startY += 6;
   }
 
-  // Format table rows
-  const tableRows = metrics.map((m) => [
-    m.model.replace('legacy_', '').replace('improved_', '').replace('_pipeline', ''),
-    m.feature_group || 'Not recorded',
-    m.evaluation_type?.toLowerCase().includes('final')
-      ? 'Final Holdout (80/20)'
-      : m.evaluation_type?.toLowerCase().includes('historical')
-      ? 'Historical (Random)'
-      : 'Cross-Validation',
-    m.accuracy !== null && m.accuracy !== undefined ? m.accuracy.toFixed(4) : '—',
-    m.fake_precision !== null && m.fake_precision !== undefined ? m.fake_precision.toFixed(4) : '—',
-    m.fake_recall !== null && m.fake_recall !== undefined ? m.fake_recall.toFixed(4) : '—',
-    m.fake_f1 !== null && m.fake_f1 !== undefined ? m.fake_f1.toFixed(4) : '—',
-    m.roc_auc !== null && m.roc_auc !== undefined ? m.roc_auc.toFixed(4) : '—',
-  ]);
-
-  autoTable(doc, {
-    startY: startY,
-    head: [['Algorithm', 'Modality', 'Evaluation Protocol', 'Accuracy', 'Precision', 'Recall', 'Fake F1', 'ROC-AUC']],
-    body: tableRows,
-    theme: 'striped',
-    headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
-    styles: { fontSize: 7.5, cellPadding: 2, font: 'helvetica' },
+  report.table({
+    head: [['Algorithm', 'Modality', 'Evaluation Protocol', ...SCORE_COLUMNS.map(([label]) => label)]],
+    body: metrics.map((m) => [
+      algorithmName(m),
+      m.feature_group || 'Not recorded',
+      isFinalTest(m) ? 'Final Holdout (80/20)' : 'Historical (Random)',
+      ...SCORE_COLUMNS.map(([, key]) => formatNumber(m[key])),
+    ]),
+    margin: { left: MARGIN, right: MARGIN, bottom: 18 },
     columnStyles: {
       0: { fontStyle: 'bold', cellWidth: 32 },
       1: { cellWidth: 26 },
@@ -205,112 +152,39 @@ export function generateModelComparisonPdf(metrics: ModelMetricRecord[]): void {
       3: { halign: 'right' },
       4: { halign: 'right' },
       5: { halign: 'right' },
-      6: { halign: 'right', fontStyle: 'bold', textColor: [37, 99, 235] },
+      6: { halign: 'right', fontStyle: 'bold', textColor: BLUE },
       7: { halign: 'right', fontStyle: 'bold' },
     },
-    margin: { left: 14, right: 14 },
-    didDrawPage: (data) => {
-      // Add page numbering on every page
-      const pageHeight = doc.internal.pageSize.getHeight();
-      doc.setDrawColor(226, 232, 240);
-      doc.line(14, pageHeight - 12, pageWidth - 14, pageHeight - 12);
-      doc.setFontSize(7);
-      doc.setTextColor(100, 116, 139);
-      doc.text(`Disclaimer: ${DISCLAIMER_TEXT}`, 14, pageHeight - 7);
-      doc.text(`Page ${data.pageNumber}`, pageWidth - 25, pageHeight - 7);
-    },
   });
-
-  doc.save(`Model_Comparison_Report_${Date.now()}.pdf`);
+  report.save('Model_Comparison_Report');
 }
 
-/**
- * 3. Project Summary Report (PDF)
- */
 export function generateProjectSummaryPdf(
   overview: DashboardOverview | null,
   clustering: ClusteringDetailsResponse | null,
   shapData: GlobalShapResponse | null
 ): void {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const pageWidth = doc.internal.pageSize.getWidth();
+  const report = new Report('PROJECT SUMMARY & EVALUATION REPORT', 'Final Year Major Project 2026');
 
-  // Header
-  doc.setTextColor(37, 99, 235);
-  doc.setFontSize(16);
-  doc.setFont('helvetica', 'bold');
-  doc.text('PROJECT SUMMARY & EVALUATION REPORT', 14, 18);
+  report.heading('1. Project Overview & Objective', 5);
+  report.paragraph(
+    'This project detects products whose sellers buy fake reviews. It combines how products are linked by shared reviewers with review behaviour and image similarity, and explains each score.'
+  );
 
-  doc.setTextColor(30, 41, 59);
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'bold');
-  doc.text(PROJECT_TITLE, 14, 25);
-
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(100, 116, 139);
-  doc.text('Department of Computer Science & Engineering • Final Year Major Project 2026', 14, 30);
-  doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 34);
-
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.4);
-  doc.line(14, 37, pageWidth - 14, 37);
-
-  // Section 1: Executive Overview
-  let y = 44;
-  doc.setFontSize(10.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('1. Project Overview & Objective', 14, y);
-
-  y += 5;
-  const overviewText =
-    'This project develops an explainable, multi-modal machine learning and network analysis framework for detecting coordinated fake review campaigns on e-commerce platforms. Handcrafted bipartite graph centralities are fused with review text dynamics and image cosine similarities to provide calibrated risk probabilities and transparent TreeSHAP attributions.';
-  const splitOverview = doc.splitTextToSize(overviewText, pageWidth - 28);
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-  doc.text(splitOverview, 14, y);
-  y += splitOverview.length * 3.8 + 5;
-
-  // Section 2: Dataset & Modalities
-  doc.setFontSize(10.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('2. Dataset & Multi-Modal Feature Dimensions', 14, y);
-
-  y += 5;
   const ds = overview?.dataset_statistics;
   const dsTable = [
-    ['Total Catalog Products', ds ? ds.total_products.toLocaleString() : '3,327'],
-    ['Fake-Labelled Products', ds ? `${ds.fake_products_count.toLocaleString()} (${ds.fake_prevalence_pct.toFixed(1)}%)` : '1,400 (42.1%)'],
-    ['Genuine Normal Products', ds ? `${ds.genuine_products_count.toLocaleString()} (${(100 - ds.fake_prevalence_pct).toFixed(1)}%)` : '1,927 (57.9%)'],
+    ['Total Catalog Products', ds ? ds.total_products.toLocaleString() : 'n/a'],
+    ['Fake-Labelled Products', ds ? `${ds.fake_products_count.toLocaleString()} (${ds.fake_prevalence_pct.toFixed(1)}%)` : 'n/a'],
+    ['Genuine Products', ds ? `${ds.genuine_products_count.toLocaleString()} (${(100 - ds.fake_prevalence_pct).toFixed(1)}%)` : 'n/a'],
     ['Review Dynamics Modality', '12 Features (rating velocity, extreme star ratios, length, TF-IDF)'],
     ['Network Centrality Modality', '4 Features (PageRank, weighted degree, clustering coefficient, eigenvector)'],
     ['Image Similarity Modality', '12 Features (ResNet cosine similarity distributions across reviews/products)'],
-    ['Evaluation Split Protocol', 'Strict 80% Dev / 20% Holdout Split Stratified on Target (Zero Data Leakage)'],
+    ['Evaluation Split Protocol', '80% development / 20% holdout split, stratified by label; models chosen on development data'],
   ];
 
-  autoTable(doc, {
-    startY: y,
-    head: [['Attribute / Modality', 'Specification']],
-    body: dsTable,
-    theme: 'striped',
-    headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
-    styles: { fontSize: 7.5, cellPadding: 1.8, font: 'helvetica' },
-    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 60 } },
-    margin: { left: 14, right: 14 },
-  });
+  report.heading('2. Dataset and Features', 5);
+  report.table({ head: [['Attribute / Modality', 'Specification']], body: dsTable, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 60 } } });
 
-  y = (doc as any).lastAutoTable.finalY + 6;
-
-  // Section 3: Model Findings & Progression
-  doc.setFontSize(10.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('3. Key Experimental Findings & Modality Progression', 14, y);
-
-  y += 5;
   const progRows = (overview?.feature_group_progression || []).map((p) => [
     p.group,
     `${p.features} features`,
@@ -319,46 +193,19 @@ export function generateProjectSummaryPdf(
     p.protocol || 'Final Independent Test',
   ]);
 
+  report.heading('3. Main Results', 5);
   if (progRows.length > 0) {
-    autoTable(doc, {
-      startY: y,
+    report.table({
       head: [['Feature Modality Group', 'Dimensions', 'Holdout Fake F1', 'Holdout ROC-AUC', 'Evaluation Protocol']],
       body: progRows,
-      theme: 'striped',
-      headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
-      styles: { fontSize: 7.5, cellPadding: 1.8, font: 'helvetica' },
-      columnStyles: {
-        2: { fontStyle: 'bold', textColor: [37, 99, 235] },
-        3: { fontStyle: 'bold' },
-      },
-      margin: { left: 14, right: 14 },
+      columnStyles: { 2: { fontStyle: 'bold', textColor: BLUE }, 3: { fontStyle: 'bold' } },
     });
-    y = (doc as any).lastAutoTable.finalY + 6;
   }
 
-  // Section 4: Clustering & SHAP Summary
-  doc.setFontSize(10.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text('4. Unsupervised Clustering & TreeSHAP Findings', 14, y);
-
-  y += 5;
-  const clustText = `• Optimal K-Means separation peaks at k=${clustering?.optimal_k || 2} with Silhouette Score ${clustering?.optimal_silhouette ? clustering.optimal_silhouette.toFixed(4) : '0.2474'}. In k=2 partitioning, Cluster 1 isolates anomalous products having 90.82% fake buyer prevalence (vs 27.35% in Cluster 0).\n• TreeSHAP attribution shows Network Centrality contributes ~35.4% of total decision weight, confirming that topological features provide crucial discriminatory signal over review text alone.`;
-  const splitClust = doc.splitTextToSize(clustText, pageWidth - 28);
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(51, 65, 85);
-  doc.text(splitClust, 14, y);
-
-  // Footer Disclaimer & Page Number
-  const pageHeight = doc.internal.pageSize.getHeight();
-  doc.setDrawColor(226, 232, 240);
-  doc.line(14, pageHeight - 12, pageWidth - 14, pageHeight - 12);
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Disclaimer: ${DISCLAIMER_TEXT}`, 14, pageHeight - 7);
-  doc.text('Page 1 of 1', pageWidth - 25, pageHeight - 7);
-
-  doc.save(`Project_Summary_Report_${Date.now()}.pdf`);
+  const pct = (value?: number) => (value === undefined ? 'n/a' : `${(value * 100).toFixed(2)}%`);
+  const [cluster0, cluster1] = clustering?.k2_profiles ?? [];
+  const clustText = `• K-Means separation peaks at k=${clustering?.optimal_k ?? 'n/a'} with silhouette score ${clustering?.optimal_silhouette?.toFixed(4) ?? 'n/a'}. At k=2, fake-buyer prevalence is ${pct(cluster1?.ground_truth_fake_prevalence)} in Cluster 1 and ${pct(cluster0?.ground_truth_fake_prevalence)} in Cluster 0.\n• TreeSHAP attributes ${shapData?.modality_breakdown?.network?.toFixed(1) ?? 'n/a'}% of total importance to network centrality.`;
+  report.heading('4. Clustering and Feature Importance', 5);
+  report.paragraph(clustText);
+  report.save('Project_Summary_Report');
 }
-

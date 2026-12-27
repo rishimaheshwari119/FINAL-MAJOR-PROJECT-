@@ -1,16 +1,10 @@
-"""
-SHAP Explainability Module for Fake Review Detection.
-
-Implements TreeSHAP analysis for tree models (XGBoost, Random Forest).
-Validates feature group importance and computes exact percentage contributions.
-Generates both global summaries and localized product explanations.
-"""
+"""Global TreeSHAP importance, and Shapley explanations of single predictions for any model."""
 
 from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import matplotlib
 matplotlib.use("Agg")
@@ -19,46 +13,58 @@ import numpy as np
 import pandas as pd
 import shap
 
-from src.config import FIGURE_DIR, OUTPUT_DIR, TARGET
+from src.config import FIGURE_DIR, OUTPUT_DIR, RANDOM_SEED
 
 logger = logging.getLogger(__name__)
 
 
+# Plain-language feature names in English and Hindi
+FEATURE_LABELS = {
+    "tfidf_review_body": ("Similarity between review texts", "रिव्यू टेक्स्ट की समानता"),
+    "n_of_reviews": ("Number of reviews", "रिव्यू की संख्या"),
+    "avg_review_rating": ("Average star rating", "औसत स्टार रेटिंग"),
+    "avg_days_between_reviews": ("Average days between reviews", "रिव्यू के बीच औसत दिन"),
+    "stdev_days_between_reviews": ("Variation in days between reviews", "रिव्यू के बीच दिनों में बदलाव"),
+    "max_days_between_reviews": ("Longest gap between reviews (days)", "रिव्यू के बीच सबसे लंबा अंतराल"),
+    "min_days_between_reviews": ("Shortest gap between reviews (days)", "रिव्यू के बीच सबसे छोटा अंतराल"),
+    "share_helpful_reviews": ("Share of reviews marked helpful", "उपयोगी रिव्यू का अनुपात"),
+    "share_1star": ("Share of 1-star reviews", "1-स्टार रिव्यू का अनुपात"),
+    "share_5star": ("Share of 5-star reviews", "5-स्टार रिव्यू का अनुपात"),
+    "share_photo": ("Share of reviews with photos", "फोटो वाले रिव्यू का अनुपात"),
+    "std_review_len": ("Variation in review length", "रिव्यू की लंबाई में बदलाव"),
+    "pagerank": ("PageRank in the shared-reviewer network", "साझा-रिव्यूअर नेटवर्क में पेजरैंक"),
+    "w_degree": ("Reviewers shared with other products", "दूसरे उत्पादों के साथ साझा रिव्यूअर"),
+    "clustering_coef": ("How tightly its linked products connect", "जुड़े उत्पादों की आपसी सघनता"),
+    "eigenvector_cent": ("Closeness to highly connected products", "अत्यधिक जुड़े उत्पादों से निकटता"),
+    **{
+        f"{stat}_sim{suffix}": (f"{english} image similarity {scope}", f"{hindi} इमेज समानता {hindi_scope}")
+        for stat, english, hindi in (
+            ("min", "Lowest", "न्यूनतम"), ("max", "Highest", "अधिकतम"),
+            ("mean", "Average", "औसत"), ("std", "Variation in", "बदलाव:"),
+        )
+        for suffix, scope, hindi_scope in (
+            ("", "between reviews", "(रिव्यू के बीच)"),
+            ("_review", "between review photos", "(रिव्यू फोटो के बीच)"),
+            ("_product", "between review and seller photos", "(रिव्यू और विक्रेता फोटो के बीच)"),
+        )
+    },
+}
+
+
+def fake_class_shap_values(explainer: Any, X: pd.DataFrame) -> np.ndarray:
+    """SHAP values for the fake class, shape (rows, features), whichever format the model returns."""
+    values = explainer.shap_values(X)
+    if isinstance(values, list):
+        return values[1]
+    return values[:, :, 1] if values.ndim == 3 else values
+
+
 def compute_shap_explanations(
-    model: Any,
-    X: pd.DataFrame,
-    feature_names: list[str],
-    max_display: int = 15,
+    model: Any, X: pd.DataFrame, feature_names: list[str], max_display: int = 15
 ) -> dict[str, Any]:
-    """Compute TreeSHAP values and global feature importances.
-
-    Parameters
-    ----------
-    model : fitted tree estimator (e.g., XGBClassifier or RandomForestClassifier)
-    X : pd.DataFrame
-        Background / evaluation feature matrix.
-    feature_names : list[str]
-        List of feature column names.
-    max_display : int
-        Number of top features to plot.
-
-    Returns
-    -------
-    dict[str, Any]
-        Dictionary with shap_values, mean_abs_shap, percent_importance, and summary dict.
-    """
-    logger.info("Computing SHAP values via TreeExplainer...")
+    """Compute global TreeSHAP importances; saves the summary plot and importance table."""
     explainer = shap.TreeExplainer(model)
-    shap_values = explainer.shap_values(X)
-
-    # In binary classification, some models return 2D array, some return list of 2 arrays
-    if isinstance(shap_values, list):
-        # Index 1 corresponds to positive class (fake=1)
-        sv = shap_values[1]
-    elif len(shap_values.shape) == 3:
-        sv = shap_values[:, :, 1]
-    else:
-        sv = shap_values
+    sv = fake_class_shap_values(explainer, X)
 
     # Mean absolute SHAP values per feature
     mean_abs = np.abs(sv).mean(axis=0)
@@ -71,7 +77,6 @@ def compute_shap_explanations(
         "percent_importance": percent_importance,
     }).sort_values(by="mean_abs_shap", ascending=False)
 
-    # Save summary plot
     fig, ax = plt.subplots(figsize=(10, 6))
     shap.summary_plot(sv, X, feature_names=feature_names, show=False, max_display=max_display)
     plot_path = FIGURE_DIR / "shap_summary_plot.png"
@@ -80,7 +85,6 @@ def compute_shap_explanations(
     plt.close()
     logger.info("Saved SHAP summary plot to %s", plot_path)
 
-    # Save importance table
     csv_path = OUTPUT_DIR / "experiments" / "SHAP_FEATURE_IMPORTANCE.csv"
     feature_importance_df.to_csv(csv_path, index=False)
     logger.info("Saved SHAP feature importances to %s", csv_path)
@@ -93,60 +97,45 @@ def compute_shap_explanations(
     }
 
 
-def explain_single_product(
-    explainer: Any,
-    product_features: pd.DataFrame,
-    feature_names: list[str],
-    top_k: int = 5,
-) -> dict[str, Any]:
-    """Generate localized, human-interpretable explanations for an individual product.
+def shapley_effects(
+    predict: Callable[[np.ndarray], np.ndarray], x: np.ndarray, typical: np.ndarray, n_orders: int = 200
+) -> tuple[float, np.ndarray]:
+    """Split predict(x) - predict(typical) between the features (Shapley values).
 
-    Returns top risk-increasing and risk-reducing factors in English, Hindi, and Hinglish.
+    Starting from a typical product, each feature is switched to this product's value, in many random
+    orders, and its average effect is kept. This needs only predictions, so it works for every model.
+    The effects always add up to the difference exactly. Returns predict(typical) and the effects.
     """
-    sv = explainer.shap_values(product_features)
-    if isinstance(sv, list):
-        sv = sv[1]
-    elif len(sv.shape) == 3:
-        sv = sv[:, :, 1]
-    elif len(sv.shape) == 2 and sv.shape[0] == 1:
-        sv = sv[0]
+    d = len(x)
+    orders = [np.random.default_rng(RANDOM_SEED + i).permutation(d) for i in range(n_orders // 2)]
+    orders = np.array(orders + [order[::-1] for order in orders])  # reversed pairs reduce sampling noise
+    switched = np.argsort(orders, axis=1)[:, None, :] < np.arange(d + 1)[None, :, None]
+    p = predict(np.where(switched, x, typical).reshape(-1, d)).reshape(len(orders), d + 1)
+    effects = np.empty(orders.shape)
+    np.put_along_axis(effects, orders, np.diff(p, axis=1), axis=1)
+    return float(p[0, 0]), effects.mean(axis=0)
 
-    vals = sv.flatten() if hasattr(sv, "flatten") else sv
-    feat_contribs = list(zip(feature_names, vals, product_features.values.flatten()))
-    feat_contribs.sort(key=lambda x: abs(x[1]), reverse=True)
 
-    risk_increasing = [f for f in feat_contribs if f[1] > 0][:top_k]
-    risk_decreasing = [f for f in feat_contribs if f[1] < 0][:top_k]
+def describe_effects(features: list[str], effects: np.ndarray, p: float, p_typical: float, top_k: int = 3) -> dict[str, str]:
+    """Say what moved the score most, in English, Hindi and Hinglish."""
+    order = np.argsort(-np.abs(effects))
+    raising = [i for i in order if effects[i] >= 0.005][:top_k]
+    lowering = [i for i in order if effects[i] <= -0.005][:top_k]
 
-    # Human-readable feature name mapping
-    friendly_names = {
-        "w_degree": ("Co-review network degree (connections to shared reviewers)", "नेटवर्क को-रिव्यू डिग्री"),
-        "clustering_coef": ("Reviewer network clustering coefficient", "रिव्यूअर नेटवर्क क्लस्टरिंग गुणांक"),
-        "eigenvector_cent": ("Eigenvector centrality in buyer network", "खरीदार नेटवर्क में केंद्रीयता"),
-        "pagerank": ("PageRank influence in reviewer graph", "पेजरैंक प्रभाव"),
-        "share_5star": ("Proportion of 5-star ratings", "5-स्टार रेटिंग का अनुपात"),
-        "avg_days_between_reviews": ("Average days between consecutive reviews", "रिव्यू के बीच औसत दिन"),
-        "share_photo": ("Proportion of photo reviews", "फोटो वाले रिव्यू का अनुपात"),
-    }
+    def names(indices: list[int], language: int) -> str:
+        return ", ".join(f"{FEATURE_LABELS[features[i]][language]} ({effects[i] * 100:+.0f})" for i in indices)
 
-    # Generate explanations
-    en_factors = [f"{friendly_names.get(f[0], (f[0], ''))[0]} (+{f[1]:.3f})" for f in risk_increasing]
-    hi_factors = [f"{friendly_names.get(f[0], ('', f[0]))[1]} (+{f[1]:.3f})" for f in risk_increasing]
+    def text(language: int, intro: str, raised: str, lowered: str) -> str:
+        parts = [intro.format(p=p * 100, typical=p_typical * 100)]
+        parts += [f"{raised}: {names(raising, language)}."] if raising else []
+        parts += [f"{lowered}: {names(lowering, language)}."] if lowering else []
+        return " ".join(parts)
 
     return {
-        "top_risk_factors": risk_increasing,
-        "top_protective_factors": risk_decreasing,
-        "english_explanation": (
-            f"Primary factors elevating risk: {'; '.join(en_factors)}."
-            if en_factors else "Features are consistent with normal genuine product behavior."
-        ),
-        "hindi_explanation": (
-            f"जोखिम बढ़ाने वाले मुख्य कारक: {'; '.join(hi_factors)}."
-            if hi_factors else "उत्पाद की विशेषताएं सामान्य और प्रामाणिक पाई गई हैं।"
-        ),
-        "hinglish_explanation": (
-            f"Risk badhane wale main factors: {'; '.join(en_factors)}. Inka unusual pattern coordinated review buying indicate karta hai."
-            if en_factors else "Product ke sabhi features genuine aur normal review patterns ke anuroop hain."
-        ),
+        "english": text(0, "Fake score {p:.0f}%, against {typical:.0f}% for a typical product.",
+                        "Raised most by (points)", "Lowered most by (points)"),
+        "hindi": text(1, "फेक स्कोर {p:.0f}%, सामान्य उत्पाद का {typical:.0f}%।",
+                      "स्कोर बढ़ाने वाले कारक (अंक)", "स्कोर घटाने वाले कारक (अंक)"),
+        "hinglish": text(0, "Fake score {p:.0f}% hai, typical product ka {typical:.0f}% hota hai.",
+                         "Score badhane wale factors (points)", "Score ghatane wale factors (points)"),
     }
-

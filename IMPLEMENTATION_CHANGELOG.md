@@ -21,6 +21,7 @@ This document details all technical corrections, methodological fixes, and archi
   - **Genuine Node2Vec**: Built a Skip-Gram with Negative Sampling (SGNS) optimization engine (`train_node2vec_embeddings`) operating on 2nd-order biased random walks ($p, q$) to learn continuous 16-dimensional node embeddings.
   - **Accurately Labelled KNN Baseline**: Renamed the feature-averaging heuristic to `KNNNeighborAggregator`, inverted cosine distance to similarity ($s = \frac{1}{1 + d}$), and enforced inductive fitting (fitted strictly on training nodes).
   - **Empirical Reconcilement of GraphSAGE F1 = 0.822**: Proved empirically that end-to-end neural GraphSAGE yields AUC ~0.51–0.54 on dense projected product graphs, whereas gradient boosted trees on handcrafted centralities achieve AUC 0.9148–0.9252. The historical 0.822 claim was demonstrated to stem from XGBoost on KNN-aggregated features rather than a standalone GNN.
+    - **Correction (2026-12-26):** the ~0.51 AUC was a bug: predictions were compared with labels in a different row order. See `outputs/experiments/GRAPH_ML_BENCHMARK.csv` for the corrected score.
 
 ---
 

@@ -1,14 +1,7 @@
-"""
-Run Clustering, Anomaly Detection, and Synthetic Review Ring Robustness Experiments.
+"""Run the clustering, anomaly detection and simulated fraud ring experiments.
 
-RIGOROUS EVALUATION PROTOCOL:
-1. K-Means sweep (k=2..20) with Silhouette, Davies-Bouldin, and Calinski-Harabasz metrics.
-2. Separate cluster profiling for k=2 (mathematical silhouette peak) and k=20 (paper default).
-3. Strict separation between:
-   - Ground-truth fake prevalence (actual observed binary labels).
-   - Ground-truth genuine prevalence (1 - fake prevalence).
-   - Unbiased out-of-fold predicted fake probabilities (via 5-fold CV).
-4. Synthetic review ring robustness evaluating both Recall AND Precision, Specificity, FPR.
+Cluster profiles list the real share of fakes next to the predicted one. Predictions are
+out-of-fold, so no product is scored by a model that was trained on it.
 """
 
 from __future__ import annotations
@@ -40,7 +33,7 @@ logger = logging.getLogger("clustering_robustness")
 
 
 def compute_unbiased_oof_predictions(df: pd.DataFrame, features: list[str]) -> np.ndarray:
-    """Compute out-of-fold predicted fake probabilities via 5-fold CV to prevent training bias."""
+    """Predict each product with a model that did not see it (5-fold CV)."""
     X = df[features].values
     y = df[TARGET].values
     oof_probs = np.zeros(len(df))
@@ -62,7 +55,7 @@ def main():
     logger.info("Loading labelled product dataset...")
     df_lab = load_product_data(with_images=False)
 
-    # 1. K-Means Sweep (k=2..20)
+    # Try k = 2 to 20
     logger.info("Running K-Means sweep on labelled dataset (k=2..20)...")
     df_sweep = evaluate_kmeans_sweep(df_lab, features=REVIEW_NETWORK_FEATURES, k_min=2, k_max=20)
     best_sil = df_sweep.loc[df_sweep["silhouette"].idxmax()]
@@ -71,11 +64,11 @@ def main():
     print(f"K=20 (Paper Default) Silhouette Score: {df_sweep[df_sweep['k']==20]['silhouette'].values[0]:.4f}")
     print("=" * 70)
 
-    # 2. Compute Unbiased Out-Of-Fold Predicted Probabilities
+    # Out-of-fold predictions
     logger.info("Generating unbiased out-of-fold fake probability predictions...")
     oof_p_fake = compute_unbiased_oof_predictions(df_lab, REVIEW_NETWORK_FEATURES)
 
-    # 3. Cluster Profiling for k=2 (Optimal Silhouette)
+    # k=2 has the best silhouette
     logger.info("Generating Cluster Profile for k=2...")
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(df_lab[REVIEW_NETWORK_FEATURES])
@@ -93,7 +86,7 @@ def main():
     cols_k2 = ["cluster_ID", "n_products", "share_of_total", "ground_truth_fake_prevalence", "ground_truth_genuine_prevalence", "mean_p_fake_predicted"]
     print(df_k2[cols_k2].to_string(index=False))
 
-    # 4. Cluster Profiling for k=20 (Paper Default)
+    # k=20 is what the paper used
     logger.info("Generating Cluster Profile for k=20...")
     km20 = KMeans(n_clusters=20, random_state=RANDOM_SEED, n_init=10).fit(X_scaled)
     df_k20 = analyze_clusters(
@@ -105,12 +98,11 @@ def main():
     df_k20["ground_truth_genuine_prevalence"] = 1.0 - df_k20["ground_truth_fake_prevalence"]
     df_k20.to_csv(EXPERIMENT_DIR / "CLUSTER_PROFILES_K20.csv", index=False)
 
-    # Also save as main summary
     df_k20.to_csv(EXPERIMENT_DIR / "CLUSTER_ANALYSIS_SUMMARY.csv", index=False)
     print("\nCLUSTER PROFILE FOR k=20 (Paper Default - Top 5 Clusters by Size):")
     print(df_k20[cols_k2].head(5).to_string(index=False))
 
-    # 5. Isolation Forest Anomaly Detection
+    # Anomaly detection
     logger.info("Running Isolation Forest Anomaly Detection...")
     df_anom = run_isolation_forest_anomaly(df_lab, features=REVIEW_NETWORK_FEATURES, contamination=0.10)
     anom_fake_rate = df_anom[df_anom["is_anomaly"] == 1][TARGET].mean()
@@ -119,7 +111,7 @@ def main():
     print(f"ISOLATION FOREST ANOMALIES: Fake Rate in Anomalous Cohort = {anom_fake_rate*100:.2f}% vs Normal Cohort = {norm_fake_rate*100:.2f}%")
     print("=" * 70)
 
-    # 6. Synthetic Fraud Ring Robustness Evaluation (Evaluating Recall AND Precision)
+    # Simulated fraud rings
     logger.info("Running Synthetic Fraud Ring Robustness Evaluation...")
     df_robust = evaluate_ring_robustness(
         noise_levels=[0.0, 0.1, 0.2, 0.3, 0.5],

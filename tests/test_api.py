@@ -1,18 +1,4 @@
-"""
-True HTTP Integration and Unit Tests for FastAPI Application using TestClient.
-
-Tests:
-1. Health endpoint (GET /health)
-2. Datasets summary (GET /datasets/summary)
-3. Model metrics query (GET /models/metrics)
-4. Valid prediction (POST /predict/product)
-5. Incomplete feature rejection (HTTP 422 Unprocessable Entity)
-6. Invalid numeric value rejection (HTTP 422)
-7. Disallowed model rejection (HTTP 400 Bad Request)
-8. Public product catalog lookup without ground-truth label leakage (GET /products/{id})
-9. Nonexistent product lookup (HTTP 404 Not Found)
-10. Clustering summary inspection (GET /clustering/summary)
-"""
+"""Tests that call the API over HTTP: valid requests, bad input, and labels staying hidden."""
 
 from __future__ import annotations
 
@@ -129,7 +115,7 @@ def test_http_predict_28_features_multimodal():
 
 
 def test_http_predict_image_model_missing_image_features_rejects_422():
-    # Only 16 features provided to a 28-feature model -> MUST reject with 422 (no silent zero-filling)
+    # 16 features for a 28-feature model: must be refused, not filled with zeros
     payload = {
         "displayed_rating": 4.5,
         "model_name": "review_network_image_xgboost",
@@ -188,7 +174,6 @@ def test_http_model_registry():
     assert "network_only_xgboost" in model_names
     assert "review_network_xgboost" in model_names
     assert "review_network_image_xgboost" in model_names
-    # Verify required feature schema
     rev_model = next(m for m in data if m["model_name"] == "review_only_xgboost")
     assert rev_model["required_features_count"] == 12
     net_model = next(m for m in data if m["model_name"] == "network_only_xgboost")
@@ -251,7 +236,7 @@ def test_http_product_details_protects_ground_truth():
     assert response.status_code == 200
     data = response.json()
     assert data["product_ID"] == first_pid
-    # CRITICAL SECURITY CHECK: Ensure ground truth labels are NOT exposed to consumers
+    # The true label must never be returned
     assert "ground_truth_label" not in data
     assert "ground_truth_binary" not in data
     assert "fake" not in data
@@ -316,7 +301,7 @@ def test_http_predict_calibrated_model():
 
 
 def test_http_predict_all_registered_models():
-    """Verify that EVERY single registered model variant predicts successfully with valid schema."""
+    """Every registered model must predict with its own feature list."""
     from src.api.main import MODEL_REGISTRY
     from src.config import ALL_STRUCTURED_FEATURES
 
@@ -353,7 +338,7 @@ def test_http_dashboard_overview():
     assert "dataset_statistics" in data
     assert data["dataset_statistics"]["total_products"] == 3327
     assert "model_statistics" in data
-    assert data["model_statistics"]["registered_models_count"] == 21
+    assert data["model_statistics"]["registered_models_count"] == 22
     assert "feature_groups" in data
     assert "system_status" in data
 
@@ -423,7 +408,7 @@ def test_http_system_environment():
     assert "catboost_version" in data
     assert "fastapi_version" in data
     assert "platform" in data
-    assert data["docker_supported_python"] == "3.11"
+    assert data["docker_supported_python"] == "3.14"
 
 
 def test_http_system_test_report():

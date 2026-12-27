@@ -65,9 +65,7 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      {/* 1. Four Core Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Products */}
         <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Products</span>
@@ -83,7 +81,6 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Fake-labelled Products */}
         <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Fake-Labelled</span>
@@ -101,7 +98,6 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Genuine Products */}
         <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Genuine Products</span>
@@ -119,7 +115,6 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Best Available Model F1-score */}
         <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Best Model F1-Score</span>
@@ -131,14 +126,13 @@ export const DashboardPage: React.FC = () => {
             <span className="text-2xl font-bold text-blue-600 font-mono">
               {ms.best_fake_f1 ? ms.best_fake_f1.toFixed(4) : '—'}
             </span>
-            <p className="text-xs text-gray-500 mt-1 truncate" title={ms.best_validated_model}>
-              {ms.best_validated_model || 'Holdout evaluated'}
+            <p className="text-xs text-gray-500 mt-1 truncate" title={ms.best_validated_model ?? undefined}>
+              {ms.best_validated_model ? `CV pick: ${ms.best_validated_model}` : '—'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* 2. One Simple Model-Performance Chart */}
       <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
         <div className="border-b border-gray-100 pb-3 mb-4 flex items-center justify-between">
           <div>
@@ -175,7 +169,6 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Small Dataset Information Section */}
       <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
         <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-3">
           <Database size={16} className="text-blue-600" />
@@ -186,7 +179,7 @@ export const DashboardPage: React.FC = () => {
           <div>
             <span className="font-semibold text-gray-900 block">Dataset Source:</span>
             <p className="mt-1 text-gray-600">
-              Amazon Electronics co-review interaction network and product-level aggregated metadata.
+              Amazon product co-review network and product-level aggregated metadata.
             </p>
           </div>
           <div>
@@ -198,7 +191,7 @@ export const DashboardPage: React.FC = () => {
           <div>
             <span className="font-semibold text-gray-900 block">Validation Protocol:</span>
             <p className="mt-1 text-gray-600">
-              Strict 80% Development / 20% Holdout test split, stratified on target labels with zero data leakage.
+              80% development / 20% holdout split, stratified by label. Models are chosen on development data. Network features came precomputed with the dataset.
             </p>
           </div>
         </div>

@@ -1,13 +1,6 @@
-/**
- * Comprehensive TypeScript Interfaces for the Fake Review Detection Platform.
- * Accurately aligns with FastAPI Pydantic models in src/api/main.py.
- */
+/** Types of the API responses; keep in step with src/api/main.py. */
 
 export type RiskTier = 'LOW_RISK' | 'MODERATE_RISK' | 'HIGH_RISK';
-
-export type Language = 'en' | 'hi' | 'hinglish';
-
-export type AppMode = 'research' | 'demo';
 
 export interface HealthResponse {
   status: string;
@@ -25,9 +18,9 @@ export interface DatasetStatistics {
 
 export interface ModelStatistics {
   registered_models_count: number;
-  best_validated_model: string;
-  best_fake_f1: number;
-  best_roc_auc: number;
+  best_validated_model: string | null;
+  best_fake_f1: number | null;
+  best_roc_auc: number | null;
 }
 
 export interface FeatureGroupInfo {
@@ -65,7 +58,7 @@ export interface DashboardOverview {
     optimal_silhouette: number;
   };
   shap_summary?: {
-    network_pct: number;
+    network_pct: number | null;
   };
   recent_experiments: ExperimentRecord[];
   system_status: {
@@ -85,6 +78,74 @@ export interface ModelRegistryItem {
   description: string;
 }
 
+export type Decision = 'FAKE' | 'GENUINE' | 'REVIEW';
+
+export interface FeatureEffect {
+  feature: string;
+  label: string;
+  group: 'review' | 'network' | 'image';
+  value: number;
+  typical_value: number;
+  effect: number;
+}
+
+export type FeatureRanges = Record<string, { label: string; low: number; typical: number; high: number }>;
+
+export interface VoteSplit {
+  fake_votes: number;
+  products: number;
+  really_fake: number;
+}
+
+export interface ModelVotesResponse {
+  product_ID: number;
+  votes: { model_name: string; label: string; p_fake: number; votes_fake: boolean }[];
+  fake_votes: number;
+  same_split_on_holdout: VoteSplit | null;
+}
+
+export interface BulkResult {
+  rank: number;
+  product_ID: string;
+  p_fake: number;
+  risk_tier: RiskTier;
+  decision: Decision;
+  main_reason: string | null;
+}
+
+export interface BulkResponse {
+  model_name: string;
+  results: BulkResult[];
+  skipped: { row: number; columns: string[] }[];
+}
+
+export interface MistakeGroup {
+  count: number;
+  sent_to_review: number;
+  differences: { label: string; wrong: number; right: number }[];
+  examples: {
+    product_ID: number;
+    p_fake: number;
+    reasons: { label: string; value: number; typical_value: number; effect: number }[];
+  }[];
+}
+
+export interface ErrorSummary {
+  model_name: string;
+  holdout_products: number;
+  correct: number;
+  missed_fakes: MistakeGroup;
+  false_alarms: MistakeGroup;
+  human_review: {
+    half_width: number;
+    holdout_review_share: number;
+    holdout_accuracy_all: number;
+    holdout_accuracy_decided: number;
+    holdout_accuracy_reviewed: number;
+  } | null;
+  votes: VoteSplit[];
+}
+
 export interface PredictionPayload {
   product_ID?: number;
   displayed_rating: number;
@@ -100,6 +161,10 @@ export interface PredictionResponse {
   probability_type: 'calibrated' | 'raw';
   calibration_method: string;
   is_fake_prediction: boolean;
+  decision: Decision;
+  review_band: [number, number] | null;
+  p_typical: number;
+  effects: FeatureEffect[];
   risk_score: number;
   risk_tier: RiskTier;
   trust_adjusted_rating: number;
@@ -108,20 +173,14 @@ export interface PredictionResponse {
   explanation_hinglish: string;
 }
 
-export interface ProductCatalogItem {
+export interface ProductDetails {
   product_ID: number;
   displayed_rating: number;
-  risk_score?: number;
-  risk_tier?: RiskTier;
-  trust_adjusted_rating?: number;
+  risk_score: number;
+  risk_tier: RiskTier;
+  trust_adjusted_rating: number;
+  in_training_data: boolean;
   features: Record<string, number>;
-}
-
-export interface ProductListResponse {
-  total: number;
-  page: number;
-  page_size: number;
-  items: Array<Record<string, any>>;
 }
 
 export interface ExperimentRecord {
@@ -145,13 +204,6 @@ export interface ExperimentRecord {
   verification_status?: string;
 }
 
-export interface ExperimentListResponse {
-  total: number;
-  page: number;
-  page_size: number;
-  records: ExperimentRecord[];
-}
-
 export interface ModelMetricRecord {
   experiment_id: string;
   model: string;
@@ -160,6 +212,7 @@ export interface ModelMetricRecord {
   fake_precision: number;
   fake_recall: number;
   fake_f1: number;
+  cv_fake_f1?: number | null;
   macro_f1?: number;
   weighted_f1?: number;
   roc_auc: number;
@@ -240,54 +293,6 @@ export interface ClusteringSummaryResponse {
   cluster_profiles?: ClusterProfile[];
 }
 
-export interface SystemEnvironmentResponse {
-  python_version: string;
-  full_python_version: string;
-  sklearn_version: string;
-  xgboost_version: string;
-  catboost_version: string;
-  fastapi_version: string;
-  platform: string;
-  docker_supported_python: string;
-  host_runtime_status: string;
-}
-
-export interface SystemTestReportResponse {
-  status: 'available' | 'not_available' | 'error' | 'passed' | 'failed';
-  message?: string;
-  total_tests: number | null;
-  passed: number | null;
-  failed: number | null;
-  skipped: number | null;
-  duration_seconds?: number;
-  test_execution_date: string | null;
-  environment: string | null;
-  test_command: string | null;
-  tests?: Array<{ nodeid: string; outcome: string; duration: number }>;
-}
-
-export interface DatasetsSummaryResponse {
-  labeled_products: number;
-  features_count: number;
-  positive_class_count: number;
-  negative_class_count: number;
-  fake_prevalence_pct: number;
-  missing_values_count?: number;
-  missing_values_status?: string;
-  development_split_count?: number;
-  holdout_split_count?: number;
-  available_feature_groups: string[];
-}
-
-
-export interface NetworkSummaryResponse {
-  benchmarks: Array<Record<string, any>>;
-  ring_evaluations: Array<Record<string, any>>;
-  node_features: string[];
-  real_network_available: boolean;
-  real_network_note: string;
-}
-
 export interface GraphNode {
   id: string;
   label: string;
@@ -297,6 +302,8 @@ export interface GraphNode {
   position: { x: number; y: number };
   pagerank?: number;
   clustering_coef?: number | null;
+  weighted_degree?: number | null;
+  eigenvector_cent?: number | null;
   coordinated_edge_ratio?: number;
 }
 

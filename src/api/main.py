@@ -1,67 +1,59 @@
-"""
-Production-grade FastAPI Backend for Fake Review Detection.
-
-Provides secure, schema-validated inference, TreeSHAP explainability (EN, HI, Hinglish),
-risk scoring, and clustering inspection.
-
-SECURITY & VALIDATION GUARANTEES:
-1. Strict Model Allowlist: No arbitrary paths or silent fallbacks.
-2. Robust Feature Validation: Incomplete inputs reject with HTTP 422; no silent zero-filling.
-3. Protected Evaluation Data: Public endpoints never expose ground-truth training labels.
-4. Reliable Probabilities: Rejects inference if calibrated probabilities are unavailable.
-5. Explicit CORS Configuration: Whitelisted frontend origins.
-"""
+"""FastAPI backend: predictions with explanations, product lookup, and saved experiment results."""
 
 from __future__ import annotations
 
+import io
 import json
 import logging
+import platform
+import sys
+import time
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-import time
 
+import catboost
+import fastapi
+import joblib
+import networkx as nx
+import numpy as np
+import pandas as pd
+import sklearn
+import xgboost
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
-import joblib
-import pandas as pd
-import numpy as np
-from sklearn.calibration import CalibratedClassifierCV
 
 from src.config import (
     ALL_STRUCTURED_FEATURES,
     EXPERIMENT_DIR,
-    MODEL_DIR,
-    REVIEW_FEATURES,
-    NETWORK_FEATURES,
     IMAGE_FEATURES,
+    MODEL_DIR,
+    NETWORK_FEATURES,
+    OUTPUT_DIR,
+    REVIEW_FEATURES,
     REVIEW_NETWORK_FEATURES,
     TARGET,
 )
+from src.data.data_loader import load_product_data, split_dev_test
+from src.evaluation.explainability import FEATURE_LABELS, describe_effects, shapley_effects
+from src.evaluation.human_review import VOTING_MODELS, review_mask
 from src.evaluation.risk_score import compute_risk_score, compute_trust_adjusted_rating
-from src.evaluation.explainability import explain_single_product
-from src.data.data_loader import load_product_data
+from src.graph.synthetic_rings import generate_synthetic_review_ring
+from src.models.clustering_pipeline import get_optimal_cluster_configuration
 
 logger = logging.getLogger("fastapi_app")
+API_VERSION = "2.1.0"
 
 app = FastAPI(
     title="Fake Review Detection API",
-    description="Production-grade Explainable Graph ML and Classification API for detecting fake review buyers.",
-    version="2.1.0",
+    description="Explainable Graph ML and Classification API for detecting fake review buyers.",
+    version=API_VERSION,
 )
 
-# Whitelist allowed frontend origins (e.g., React, Next.js, Streamlit, Vite)
+# Local frontend dev servers (React, Vite, Streamlit)
 ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:5175",
-    "http://localhost:8501",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
-    "http://127.0.0.1:5175",
-    "http://127.0.0.1:8501",
+    f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (3000, 5173, 5174, 5175, 8501)
 ]
 
 app.add_middleware(
@@ -72,183 +64,165 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ──────────────────────────────────────────────
-# Model Registry and Schema Validation Allowlist
-# ──────────────────────────────────────────────
-MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
-    # 1. Review Only (12 features)
-    "review_only_xgboost": {
-        "filename": "review_only_xgboost_pipeline.joblib",
-        "feature_group": "review_only",
-        "required_features": REVIEW_FEATURES,
-        "description": "XGBoost classifier trained on 12 review-level behavioral features.",
-    },
-    "review_only_random_forest": {
-        "filename": "review_only_random_forest_pipeline.joblib",
-        "feature_group": "review_only",
-        "required_features": REVIEW_FEATURES,
-        "description": "Random Forest classifier trained on 12 review-level behavioral features.",
-    },
-    "review_only_catboost": {
-        "filename": "review_only_catboost_pipeline.joblib",
-        "feature_group": "review_only",
-        "required_features": REVIEW_FEATURES,
-        "description": "CatBoost classifier trained on 12 review-level behavioral features.",
-    },
-    "review_only_stacking": {
-        "filename": "review_only_stacking_pipeline.joblib",
-        "feature_group": "review_only",
-        "required_features": REVIEW_FEATURES,
-        "description": "Stacking ensemble trained on 12 review-level behavioral features.",
-    },
-    # 2. Network Only (4 features)
-    "network_only_xgboost": {
-        "filename": "network_only_xgboost_pipeline.joblib",
-        "feature_group": "network_only",
-        "required_features": NETWORK_FEATURES,
-        "description": "XGBoost classifier trained on 4 bipartite graph centrality features.",
-    },
-    "network_only_random_forest": {
-        "filename": "network_only_random_forest_pipeline.joblib",
-        "feature_group": "network_only",
-        "required_features": NETWORK_FEATURES,
-        "description": "Random Forest classifier trained on 4 bipartite graph centrality features.",
-    },
-    "network_only_catboost": {
-        "filename": "network_only_catboost_pipeline.joblib",
-        "feature_group": "network_only",
-        "required_features": NETWORK_FEATURES,
-        "description": "CatBoost classifier trained on 4 bipartite graph centrality features.",
-    },
-    "network_only_stacking": {
-        "filename": "network_only_stacking_pipeline.joblib",
-        "feature_group": "network_only",
-        "required_features": NETWORK_FEATURES,
-        "description": "Stacking ensemble trained on 4 bipartite graph centrality features.",
-    },
-    # 3. Review + Network (16 features)
-    "review_network_xgboost": {
-        "filename": "review_network_xgboost_pipeline.joblib",
-        "feature_group": "review_network",
-        "required_features": REVIEW_NETWORK_FEATURES,
-        "description": "XGBoost classifier trained on 16 review and network structural features.",
-    },
-    "review_network_random_forest": {
-        "filename": "review_network_random_forest_pipeline.joblib",
-        "feature_group": "review_network",
-        "required_features": REVIEW_NETWORK_FEATURES,
-        "description": "Random Forest classifier trained on 16 review and network structural features.",
-    },
-    "review_network_catboost": {
-        "filename": "review_network_catboost_pipeline.joblib",
-        "feature_group": "review_network",
-        "required_features": REVIEW_NETWORK_FEATURES,
-        "description": "CatBoost classifier trained on 16 review and network structural features.",
-    },
-    "review_network_stacking": {
-        "filename": "review_network_stacking_pipeline.joblib",
-        "feature_group": "review_network",
-        "required_features": REVIEW_NETWORK_FEATURES,
-        "description": "Stacking ensemble trained on 16 review and network structural features.",
-    },
-    # 4. Review + Network + Image (28 features)
-    "review_network_image_xgboost": {
-        "filename": "review_network_image_xgboost_pipeline.joblib",
-        "feature_group": "review_network_image",
-        "required_features": ALL_STRUCTURED_FEATURES,
-        "description": "XGBoost classifier trained on all 28 multimodal features.",
-    },
-    "review_network_image_random_forest": {
-        "filename": "review_network_image_random_forest_pipeline.joblib",
-        "feature_group": "review_network_image",
-        "required_features": ALL_STRUCTURED_FEATURES,
-        "description": "Random Forest classifier trained on all 28 multimodal features.",
-    },
-    "review_network_image_catboost": {
-        "filename": "review_network_image_catboost_pipeline.joblib",
-        "feature_group": "review_network_image",
-        "required_features": ALL_STRUCTURED_FEATURES,
-        "description": "CatBoost classifier trained on all 28 multimodal features.",
-    },
-    "review_network_image_stacking": {
-        "filename": "review_network_image_stacking_pipeline.joblib",
-        "feature_group": "review_network_image",
-        "required_features": ALL_STRUCTURED_FEATURES,
-        "description": "Stacking ensemble trained on all 28 multimodal features.",
-    },
-    # 5. Tuned Models (28 features)
-    "tuned_xgboost": {
-        "filename": "tuned_xgboost_pipeline.joblib",
-        "feature_group": "tuned_all",
-        "required_features": ALL_STRUCTURED_FEATURES,
-        "description": "Optuna-tuned XGBoost model evaluated on 28 multimodal features.",
-    },
-    "tuned_random_forest": {
-        "filename": "tuned_random_forest_pipeline.joblib",
-        "feature_group": "tuned_all",
-        "required_features": ALL_STRUCTURED_FEATURES,
-        "description": "Optuna-tuned Random Forest model evaluated on 28 multimodal features.",
-    },
-    "tuned_lightgbm": {
-        "filename": "tuned_lightgbm_pipeline.joblib",
-        "feature_group": "tuned_all",
-        "required_features": ALL_STRUCTURED_FEATURES,
-        "description": "Optuna-tuned LightGBM model evaluated on 28 multimodal features.",
-    },
-    # 6. Calibrated Production Models (Isotonic Calibration)
-    "calibrated_review_network_image_xgboost": {
-        "filename": "calibrated_review_network_image_xgboost_pipeline.joblib",
-        "feature_group": "review_network_image",
-        "required_features": ALL_STRUCTURED_FEATURES,
-        "description": "Isotonic Calibrated XGBoost classifier evaluated on 28 multimodal features.",
-    },
-    "calibrated_review_network_xgboost": {
-        "filename": "calibrated_review_network_xgboost_pipeline.joblib",
-        "feature_group": "review_network",
-        "required_features": REVIEW_NETWORK_FEATURES,
-        "description": "Isotonic Calibrated XGBoost classifier evaluated on 16 review and network structural features.",
-    },
+# Model registry: only these models can be requested
+FEATURE_GROUPS: Dict[str, tuple[List[str], str]] = {
+    "review_only": (REVIEW_FEATURES, "12 review-level behavioral features"),
+    "network_only": (NETWORK_FEATURES, "4 bipartite graph centrality features"),
+    "review_network": (REVIEW_NETWORK_FEATURES, "16 review and network structural features"),
+    "review_network_image": (ALL_STRUCTURED_FEATURES, "all 28 multimodal features"),
+}
+ALGORITHMS = {
+    "xgboost": "XGBoost classifier",
+    "random_forest": "Random Forest classifier",
+    "catboost": "CatBoost classifier",
+    "stacking": "Stacking ensemble",
 }
 
-ALLOWED_MODELS: Dict[str, str] = {k: v["filename"] for k, v in MODEL_REGISTRY.items()}
 
-# In-memory model and dataset cache
+def _registry_entry(name: str, group: str, features: List[str], description: str) -> Dict[str, Any]:
+    return {
+        "filename": f"{name}_pipeline.joblib",
+        "feature_group": group,
+        "required_features": features,
+        "description": description,
+    }
+
+
+def _build_registry() -> Dict[str, Dict[str, Any]]:
+    entries = [
+        (f"{group}_{key}", group, features, f"{label} trained on {text}.")
+        for group, (features, text) in FEATURE_GROUPS.items()
+        for key, label in ALGORITHMS.items()
+    ]
+    entries.append((
+        "review_network_image_tabicl", "review_network_image", ALL_STRUCTURED_FEATURES,
+        "TabICLv2 pretrained tabular transformer, using the development set as context.",
+    ))
+    entries += [
+        (f"tuned_{key}", "tuned_all", ALL_STRUCTURED_FEATURES,
+         f"Optuna-tuned {label} model evaluated on 28 multimodal features.")
+        for key, label in (("xgboost", "XGBoost"), ("random_forest", "Random Forest"), ("lightgbm", "LightGBM"))
+    ]
+    entries += [
+        (f"calibrated_{group}_xgboost", group, FEATURE_GROUPS[group][0],
+         f"Isotonic Calibrated XGBoost classifier evaluated on {text}.")
+        for group, text in (
+            ("review_network_image", "28 multimodal features"),
+            ("review_network", "16 review and network structural features"),
+        )
+    ]
+    return {entry[0]: _registry_entry(*entry) for entry in entries}
+
+
+MODEL_REGISTRY = _build_registry()
+DEFAULT_MODEL = "calibrated_review_network_image_xgboost"
 _MODELS: Dict[str, Any] = {}
-_DF_LABELED: Optional[pd.DataFrame] = None
 
 
 def get_cached_model(name: str):
-    """Retrieve model from cache or load from disk with strict allowlist verification."""
-    if name not in ALLOWED_MODELS:
+    """Load a registered model once and keep it in memory."""
+    if name not in MODEL_REGISTRY:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Model '{name}' is not permitted. Allowed models: {sorted(list(ALLOWED_MODELS.keys()))}",
+            detail=f"Model '{name}' is not permitted. Allowed models: {sorted(MODEL_REGISTRY)}",
         )
-
     if name not in _MODELS:
-        filename = ALLOWED_MODELS[name]
-        path = MODEL_DIR / filename
+        path = MODEL_DIR / MODEL_REGISTRY[name]["filename"]
         if not path.exists():
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Model artifact '{filename}' not found on server.",
-            )
-        logger.info("Loading model artifact from %s", path)
+            raise HTTPException(status_code=404, detail=f"Model artifact '{path.name}' not found on server.")
         _MODELS[name] = joblib.load(path)
-
     return _MODELS[name]
 
 
+@lru_cache(maxsize=1)
 def get_labeled_data() -> pd.DataFrame:
-    global _DF_LABELED
-    if _DF_LABELED is None:
-        _DF_LABELED = load_product_data(with_images=True)
-    return _DF_LABELED
+    return load_product_data(with_images=True)
 
 
-# ──────────────────────────────────────────────
-# Pydantic Schemas with Strict Validation
-# ──────────────────────────────────────────────
+@lru_cache(maxsize=1)
+def get_holdout_ids() -> frozenset:
+    """Products never used for training, so their scores are fair predictions."""
+    return frozenset(split_dev_test(get_labeled_data())[1]["product_ID"])
+
+
+@lru_cache(maxsize=1)
+def get_feature_ranges() -> pd.DataFrame:
+    """Typical (median) value and usual range of each feature over the development products."""
+    dev, _ = split_dev_test(get_labeled_data())
+    return dev[ALL_STRUCTURED_FEATURES].quantile([0.01, 0.5, 0.99]).T.set_axis(["low", "typical", "high"], axis=1)
+
+
+@lru_cache(maxsize=1)
+def get_review_bands() -> Dict[str, float]:
+    """Half-width of each model's human-review band around 0.5."""
+    bands = read_results("HUMAN_REVIEW_BANDS.csv")
+    return {} if bands.empty else bands.set_index("model_name")["half_width"].to_dict()
+
+
+def decide(model_name: str, p: float) -> str:
+    """FAKE, GENUINE, or REVIEW when the score is too close to 0.5 to trust."""
+    if model_name in get_review_bands() and review_mask(p, get_review_bands()[model_name]):
+        return "REVIEW"
+    return "FAKE" if p >= 0.5 else "GENUINE"
+
+
+def fake_probability(model_name: str, X: pd.DataFrame) -> np.ndarray:
+    features = MODEL_REGISTRY[model_name]["required_features"]
+    return get_cached_model(model_name).predict_proba(X[features])[:, 1]
+
+
+def explain(model_name: str, row: pd.DataFrame, n_orders: Optional[int] = None) -> tuple[float, np.ndarray]:
+    """Score of a typical product, and how much each feature moved this product's score from it."""
+    features = list(row.columns)
+    return shapley_effects(
+        lambda rows: fake_probability(model_name, pd.DataFrame(rows, columns=features)),
+        row.to_numpy(dtype=float)[0],
+        get_feature_ranges().loc[features, "typical"].to_numpy(),
+        n_orders or (20 if "tabicl" in model_name else 200),  # TabICL is slow; 20 orders are within about 3 points
+    )
+
+
+def feature_group(feature: str) -> str:
+    return "network" if feature in NETWORK_FEATURES else "image" if feature in IMAGE_FEATURES else "review"
+
+
+def utc_now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def to_records(df: pd.DataFrame) -> List[Dict[str, Any]]:
+    """Convert to JSON-ready dicts, with missing values as None."""
+    return df.replace({np.nan: None}).to_dict(orient="records")
+
+
+def read_results(filename: str) -> pd.DataFrame:
+    """Read a saved experiment CSV; empty if it has not been generated."""
+    path = EXPERIMENT_DIR / filename
+    return pd.read_csv(path) if path.exists() else pd.DataFrame()
+
+
+def require_results(filename: str, message: str) -> pd.DataFrame:
+    df = read_results(filename)
+    if df.empty:
+        raise HTTPException(status_code=404, detail=message)
+    return df
+
+
+def filter_contains(df: pd.DataFrame, **filters: Optional[str]) -> pd.DataFrame:
+    """Keep rows whose column contains the given text, ignoring case and empty filters."""
+    for column, text in filters.items():
+        if text:
+            df = df[df[column].str.contains(text, case=False, na=False)]
+    return df
+
+
+def paginate(df: pd.DataFrame, page: int, page_size: int, key: str) -> Dict[str, Any]:
+    start = (page - 1) * page_size
+    rows = to_records(df.iloc[start : start + page_size])
+    return {"total": len(df), "page": page, "page_size": page_size, key: rows}
+
+
+# Request and response schemas
 class HealthResponse(BaseModel):
     status: str
     version: str
@@ -275,11 +249,20 @@ class ProductFeatureInput(BaseModel):
     def validate_features_non_empty(cls, v: Dict[str, float]) -> Dict[str, float]:
         if not v:
             raise ValueError("Feature payload must not be empty.")
-        # Ensure all values are finite numbers
+        # Rejects NaN and infinity
         for k, val in v.items():
             if np.isnan(val) or np.isinf(val):
                 raise ValueError(f"Feature '{k}' contains invalid non-finite value: {val}")
         return v
+
+
+class FeatureEffect(BaseModel):
+    feature: str
+    label: str
+    group: str = Field(..., description="'review', 'network' or 'image'")
+    value: float
+    typical_value: float
+    effect: float = Field(..., description="Change in P(fake) caused by this feature; all effects add up to p_fake - p_typical")
 
 
 class PredictionResponse(BaseModel):
@@ -290,6 +273,10 @@ class PredictionResponse(BaseModel):
     probability_type: str = Field("raw", description="Type of probability: 'calibrated' or 'raw'")
     calibration_method: str = Field("none", description="Calibration method applied: 'isotonic', 'sigmoid', or 'none'")
     is_fake_prediction: bool
+    decision: str = Field(..., description="'FAKE', 'GENUINE' or 'REVIEW' (needs a person)")
+    review_band: Optional[List[float]] = Field(None, description="P(fake) range sent to a person, if set for this model")
+    p_typical: float = Field(..., description="P(fake) of a product with typical values")
+    effects: List[FeatureEffect]
     risk_score: float
     risk_tier: str
     trust_adjusted_rating: float
@@ -304,19 +291,14 @@ class ProductPublicDetails(BaseModel):
     risk_score: float
     risk_tier: str
     trust_adjusted_rating: float
+    in_training_data: bool = Field(..., description="True if the models were trained on this product")
     features: Dict[str, float]
 
 
-# ──────────────────────────────────────────────
 # Endpoints
-# ──────────────────────────────────────────────
 @app.get("/health", response_model=HealthResponse)
 def health():
-    return {
-        "status": "ok",
-        "version": "2.1.0",
-        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    }
+    return {"status": "ok", "version": API_VERSION, "timestamp": utc_now()}
 
 
 @app.get("/datasets/summary")
@@ -333,7 +315,7 @@ def get_datasets_summary():
         "negative_class_count": int((df[TARGET] == 0).sum()),
         "fake_prevalence_pct": round(float(df[TARGET].mean()) * 100.0, 2),
         "missing_values_count": missing_count,
-        "missing_values_status": f"{missing_count} missing" if missing_count > 0 else "0 (100% Clean)",
+        "missing_values_status": f"{missing_count} missing" if missing_count > 0 else "0 missing",
         "development_split_count": dev_n,
         "holdout_split_count": holdout_n,
         "available_feature_groups": [
@@ -347,7 +329,7 @@ def get_datasets_summary():
 
 @app.get("/models/registry", response_model=List[ModelRegistryItem])
 def get_model_registry():
-    """Retrieve full catalog of registered models, feature requirements, and specifications."""
+    """List the registered models and the features each one needs."""
     return [
         {
             "model_name": name,
@@ -362,327 +344,341 @@ def get_model_registry():
 
 
 @app.get("/models/metrics")
-def get_metrics(
-    model_name: Optional[str] = None,
-    feature_group: Optional[str] = None,
-):
-    results_path = EXPERIMENT_DIR / "FINAL_EXPERIMENT_RESULTS.csv"
-    if not results_path.exists():
-        results_path = EXPERIMENT_DIR / "EXPERIMENT_RESULTS.csv"
-    if not results_path.exists():
-        raise HTTPException(status_code=404, detail="No experiment results registered yet.")
-
-    df_res = pd.read_csv(results_path)
-    if model_name:
-        df_res = df_res[df_res["model"].str.contains(model_name, case=False, na=False)]
-    if feature_group:
-        df_res = df_res[df_res["feature_group"].str.contains(feature_group, case=False, na=False)]
-
-    df_clean = df_res.replace({np.nan: None})
-    return df_clean.to_dict(orient="records")
+def get_metrics(model_name: Optional[str] = None, feature_group: Optional[str] = None):
+    df = require_results("FINAL_EXPERIMENT_RESULTS.csv", "No experiment results registered yet.")
+    return to_records(filter_contains(df, model=model_name, feature_group=feature_group))
 
 
 @app.post("/predict/product", response_model=PredictionResponse)
 def predict_product(payload: ProductFeatureInput):
-    # 1. Verify model from allowlist
-    if payload.model_name not in MODEL_REGISTRY:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Model '{payload.model_name}' is not permitted. Allowed models: {sorted(list(MODEL_REGISTRY.keys()))}",
-        )
-
     pipeline = get_cached_model(payload.model_name)
-    model_meta = MODEL_REGISTRY[payload.model_name]
-    required_features = model_meta["required_features"]
+    meta = MODEL_REGISTRY[payload.model_name]
+    required = meta["required_features"]
 
-    # 2. Strict model-specific feature validation: require all required features, NO silent zero-filling
-    provided_keys = set(payload.features.keys())
-    missing_features = [f for f in required_features if f not in provided_keys]
-    if missing_features:
+    missing = [f for f in required if f not in payload.features]
+    if missing:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(
                 f"Incomplete feature set for model '{payload.model_name}'. "
-                f"Requires {len(required_features)} features ({model_meta['feature_group']}). "
-                f"Missing {len(missing_features)} required features: {missing_features}"
+                f"Requires {len(required)} features ({meta['feature_group']}). "
+                f"Missing {len(missing)} required features: {missing}"
             ),
         )
 
-    # Construct input dataframe strictly with required features in canonical order
-    input_df = pd.DataFrame([{f: payload.features[f] for f in required_features}])[required_features]
-
-    # 3. Model inference: MUST support predict_proba
-    if not hasattr(pipeline, "predict_proba"):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Model '{payload.model_name}' does not support probability estimation.",
-        )
-
+    input_df = pd.DataFrame([payload.features])[required]
     try:
         p_fake = float(pipeline.predict_proba(input_df)[0, 1])
-    except Exception as e:
-        logger.error("Inference failure on model %s: %s", payload.model_name, e)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Inference error: {str(e)}")
+    except Exception as exc:
+        logger.exception("Inference failure on model %s", payload.model_name)
+        raise HTTPException(status_code=500, detail=f"Inference error: {exc}")
 
-    is_fake = p_fake >= 0.5
     risk_score, risk_tier = compute_risk_score(p_fake)
-    adjusted_rating = compute_trust_adjusted_rating(payload.displayed_rating, p_fake)
-
-    # Determine probability and calibration properties
-    is_cal = isinstance(pipeline, CalibratedClassifierCV) or hasattr(pipeline, "calibrated_classifiers_") or "calibrated" in payload.model_name
-    probability_type = "calibrated" if is_cal else "raw"
-    calibration_method = getattr(pipeline, "method", "isotonic" if is_cal else "none")
-
-    # 4. Localized explanations
-    if hasattr(pipeline, "calibrated_classifiers_") and len(pipeline.calibrated_classifiers_) > 0:
-        base_est = pipeline.calibrated_classifiers_[0].estimator
-        model_raw = base_est.named_steps["classifier"] if hasattr(base_est, "named_steps") else base_est
-    elif hasattr(pipeline, "named_steps"):
-        model_raw = pipeline.named_steps["classifier"]
-    else:
-        model_raw = pipeline
-
-    try:
-        import shap
-        explainer = shap.TreeExplainer(model_raw)
-        exp = explain_single_product(explainer, input_df, required_features)
-        exp_en = exp["english_explanation"]
-        exp_hi = exp["hindi_explanation"]
-        exp_hing = exp["hinglish_explanation"]
-    except Exception:
-        exp_en = f"Model predicts {p_fake*100:.1f}% probability of fake review manipulation."
-        exp_hi = f"मॉडल फेक रिव्यू हेरफेर की {p_fake*100:.1f}% संभावना का अनुमान लगाता है।"
-        exp_hing = f"Model fake review manipulation ki {p_fake*100:.1f}% probability predict karta hai."
-
+    is_calibrated = hasattr(pipeline, "calibrated_classifiers_")
+    p_typical, effects = explain(payload.model_name, input_df)
+    explanation = describe_effects(required, effects, p_fake, p_typical)
+    half_width = get_review_bands().get(payload.model_name)
     return {
         "product_ID": payload.product_ID,
         "model_name": payload.model_name,
-        "model_version": "2.1.0",
+        "model_version": API_VERSION,
         "p_fake": round(p_fake, 4),
-        "probability_type": probability_type,
-        "calibration_method": calibration_method,
-        "is_fake_prediction": is_fake,
+        "probability_type": "calibrated" if is_calibrated else "raw",
+        "calibration_method": pipeline.method if is_calibrated else "none",
+        "is_fake_prediction": p_fake >= 0.5,
+        "decision": decide(payload.model_name, p_fake),
+        "review_band": [round(0.5 - half_width, 2), round(0.5 + half_width, 2)] if half_width else None,
+        "p_typical": round(p_typical, 4),
+        "effects": [
+            {
+                "feature": name,
+                "label": FEATURE_LABELS[name][0],
+                "group": feature_group(name),
+                "value": payload.features[name],
+                "typical_value": get_feature_ranges().loc[name, "typical"],
+                "effect": effect,
+            }
+            for name, effect in sorted(zip(required, effects), key=lambda item: -abs(item[1]))
+        ],
         "risk_score": risk_score,
         "risk_tier": risk_tier,
-        "trust_adjusted_rating": adjusted_rating,
-        "explanation_english": exp_en,
-        "explanation_hindi": exp_hi,
-        "explanation_hinglish": exp_hing,
+        "trust_adjusted_rating": compute_trust_adjusted_rating(payload.displayed_rating, p_fake),
+        "explanation_english": explanation["english"],
+        "explanation_hindi": explanation["hindi"],
+        "explanation_hinglish": explanation["hinglish"],
     }
 
 
 @app.get("/products/{product_id}", response_model=ProductPublicDetails)
 def get_product_details(product_id: int):
-    """Retrieve consumer-facing product risk profile without exposing ground-truth training labels."""
+    """Return a product's risk profile and features, without its ground-truth label."""
+    df = get_labeled_data()
+    match = df[df["product_ID"] == product_id].drop(columns=[TARGET, "product_ID"])
+    if match.empty:
+        raise HTTPException(status_code=404, detail=f"Product with ID {product_id} not found in catalog.")
+
+    p_fake = float(fake_probability(DEFAULT_MODEL, match)[0])
+    rating = float(match["avg_review_rating"].iloc[0])
+    risk_score, risk_tier = compute_risk_score(p_fake)
+    return {
+        "product_ID": product_id,
+        "displayed_rating": round(rating, 2),
+        "risk_score": risk_score,
+        "risk_tier": risk_tier,
+        "trust_adjusted_rating": compute_trust_adjusted_rating(rating, p_fake),
+        "in_training_data": product_id not in get_holdout_ids(),
+        "features": match.iloc[0].astype(float).to_dict(),
+    }
+
+
+@app.get("/products/{product_id}/votes")
+def get_model_votes(product_id: int):
+    """Let five different algorithms judge one product, and say how often that split was right."""
     df = get_labeled_data()
     match = df[df["product_ID"] == product_id]
     if match.empty:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Product with ID {product_id} not found in catalog.",
-        )
-
-    row = match.iloc[0].to_dict()
-    # Remove TARGET to protect evaluation ground truth
-    row.pop(TARGET, None)
-
-    # Compute risk score for catalog product
-    pipeline = get_cached_model("review_network_image_xgboost")
-    input_df = pd.DataFrame([row])[ALL_STRUCTURED_FEATURES]
-    p_fake = float(pipeline.predict_proba(input_df)[0, 1])
-    displayed_rating = float(row.get("avg_review_rating", 4.0))
-
-    risk_score, risk_tier = compute_risk_score(p_fake)
-    trust_rating = compute_trust_adjusted_rating(displayed_rating, p_fake)
-
-    feature_dict = {k: float(v) for k, v in row.items() if k != "product_ID"}
-
+        raise HTTPException(status_code=404, detail=f"Product with ID {product_id} not found in catalog.")
+    votes = [
+        {"model_name": name, "label": label, "p_fake": round(float(fake_probability(name, match)[0]), 4)}
+        for name, label in VOTING_MODELS.items()
+    ]
+    votes = [{**v, "votes_fake": v["p_fake"] >= 0.5} for v in votes]
+    fake_votes = sum(v["votes_fake"] for v in votes)
+    history = read_results("MODEL_VOTE_AGREEMENT.csv")
     return {
         "product_ID": product_id,
-        "displayed_rating": round(displayed_rating, 2),
-        "risk_score": risk_score,
-        "risk_tier": risk_tier,
-        "trust_adjusted_rating": trust_rating,
-        "features": feature_dict,
+        "votes": votes,
+        "fake_votes": fake_votes,
+        "same_split_on_holdout": next(iter(to_records(history[history["fake_votes"] == fake_votes])), None)
+        if not history.empty else None,
+    }
+
+
+@app.get("/features/ranges")
+def get_ranges():
+    """Label, typical value and usual range of every feature, for the what-if sliders."""
+    return {
+        name: {"label": FEATURE_LABELS[name][0], **row}
+        for name, row in get_feature_ranges().to_dict(orient="index").items()
+    }
+
+
+# Bulk check
+MAX_BULK_ROWS = 5000
+BULK_REASONS = 50  # the riskiest products also get their main reason
+
+
+class BulkInput(BaseModel):
+    csv: str = Field(..., min_length=1, max_length=5_000_000, description="CSV text with a header row and the 28 features")
+
+
+@app.get("/bulk/sample")
+def get_bulk_sample():
+    """Return 25 holdout products as a ready-to-upload CSV, without their labels."""
+    _, test = split_dev_test(get_labeled_data())
+    return {"csv": test.head(25)[["product_ID", *ALL_STRUCTURED_FEATURES]].to_csv(index=False)}
+
+
+@app.post("/predict/bulk")
+def predict_bulk(payload: BulkInput):
+    """Score every usable row of a CSV and rank the products from most to least suspicious."""
+    try:
+        df = pd.read_csv(io.StringIO(payload.csv), skipinitialspace=True)
+    except (pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
+        raise HTTPException(status_code=422, detail=f"This is not a readable CSV file: {exc}")
+    missing = [f for f in ALL_STRUCTURED_FEATURES if f not in df.columns]
+    if missing:
+        raise HTTPException(status_code=422, detail=f"The CSV is missing {len(missing)} columns: {', '.join(missing)}")
+    if not 1 <= len(df) <= MAX_BULK_ROWS:
+        raise HTTPException(status_code=422, detail=f"The CSV must have 1 to {MAX_BULK_ROWS} products; it has {len(df)}.")
+
+    # A bad value never gets a guess: its row is reported and left out.
+    X = df[ALL_STRUCTURED_FEATURES].apply(pd.to_numeric, errors="coerce").replace([np.inf, -np.inf], np.nan)
+    rows = np.arange(len(df)) + 2  # line in a spreadsheet, below the header
+    ids = df["product_ID"].astype(str) if "product_ID" in df else pd.Series(rows, index=df.index).map("row {}".format)
+    usable = X.notna().all(axis=1)
+    skipped = [
+        {"row": int(row), "columns": list(X.columns[bad])}
+        for row, bad in zip(rows[~usable], X[~usable].isna().to_numpy())
+    ]
+    X, ids = X[usable].reset_index(drop=True), ids[usable].reset_index(drop=True)
+    if X.empty:
+        raise HTTPException(status_code=422, detail="No row has a valid number in all 28 feature columns.")
+
+    p = fake_probability(DEFAULT_MODEL, X)
+    results = []
+    for rank, i in enumerate(np.argsort(-p, kind="stable")):
+        reason = None
+        if rank < BULK_REASONS:
+            _, effects = explain(DEFAULT_MODEL, X.iloc[[i]], n_orders=20)
+            reason = FEATURE_LABELS[ALL_STRUCTURED_FEATURES[int(effects.argmax())]][0] if effects.max() > 0 else None
+        results.append({
+            "rank": rank + 1,
+            "product_ID": ids[i],
+            "p_fake": round(float(p[i]), 4),
+            "risk_tier": compute_risk_score(p[i])[1],
+            "decision": decide(DEFAULT_MODEL, p[i]),
+            "main_reason": reason,
+        })
+    return {"model_name": DEFAULT_MODEL, "results": results, "skipped": skipped}
+
+
+# Error analysis
+@app.get("/errors/summary")
+@lru_cache(maxsize=1)
+def get_error_summary():
+    """Show where the default model is wrong on the holdout, and how those products differ."""
+    _, test = split_dev_test(get_labeled_data())
+    p = pd.Series(fake_probability(DEFAULT_MODEL, test), index=test.index)
+    is_fake, called_fake = test[TARGET] == 1, p >= 0.5
+    ranges = get_feature_ranges()
+    # A few extreme products must not hide a difference, so gaps are measured between typical ranks.
+    ranks = test[ALL_STRUCTURED_FEATURES].rank(pct=True)
+
+    def group(wrong: pd.Series, right: pd.Series, helpful_sign: int) -> Dict[str, Any]:
+        """`helpful_sign` is the direction of the effects that caused the mistake."""
+        gap = ranks[wrong].median() - ranks[right].median()
+        examples = []
+        for i in p[wrong].sort_values(ascending=helpful_sign < 0).index[:5]:
+            _, effects = explain(DEFAULT_MODEL, test.loc[[i], ALL_STRUCTURED_FEATURES])
+            top = np.argsort(-effects * helpful_sign)[:3]
+            examples.append({
+                "product_ID": int(test.at[i, "product_ID"]),
+                "p_fake": round(float(p[i]), 4),
+                "reasons": [
+                    {
+                        "label": FEATURE_LABELS[name][0],
+                        "value": float(test.at[i, name]),
+                        "typical_value": float(ranges.at[name, "typical"]),
+                        "effect": float(effects[k]),
+                    }
+                    for k in top for name in [ALL_STRUCTURED_FEATURES[k]]
+                ],
+            })
+        return {
+            "count": int(wrong.sum()),
+            "sent_to_review": int(sum(decide(DEFAULT_MODEL, v) == "REVIEW" for v in p[wrong])),
+            "differences": [
+                {
+                    "label": FEATURE_LABELS[name][0],
+                    "wrong": float(test.loc[wrong, name].median()),
+                    "right": float(test.loc[right, name].median()),
+                }
+                for name in gap.abs().sort_values(ascending=False).index[:5]
+            ],
+            "examples": examples,
+        }
+
+    bands = read_results("HUMAN_REVIEW_BANDS.csv")
+    band = to_records(bands[bands["model_name"] == DEFAULT_MODEL]) if not bands.empty else []
+    return {
+        "model_name": DEFAULT_MODEL,
+        "holdout_products": len(test),
+        "correct": int((is_fake == called_fake).sum()),
+        "missed_fakes": group(is_fake & ~called_fake, is_fake & called_fake, helpful_sign=-1),
+        "false_alarms": group(~is_fake & called_fake, ~is_fake & ~called_fake, helpful_sign=1),
+        "human_review": band[0] if band else None,
+        "votes": to_records(read_results("MODEL_VOTE_AGREEMENT.csv")),
     }
 
 
 @app.get("/clustering/summary")
 def get_clustering_summary():
-    """Retrieve optimal clustering configuration calculated from empirical sweep metrics and cluster profiles."""
-    from src.models.clustering_pipeline import get_optimal_cluster_configuration
-
-    summary = get_optimal_cluster_configuration(EXPERIMENT_DIR / "KMEANS_SWEEP_METRICS.csv")
-
-    path = EXPERIMENT_DIR / "CLUSTER_ANALYSIS_SUMMARY.csv"
-    if path.exists():
-        df_c = pd.read_csv(path)
-        summary["cluster_profiles"] = df_c.replace({np.nan: None}).to_dict(orient="records")
-    else:
-        summary["cluster_profiles"] = []
-
-    return summary
+    """Return the best k from the saved sweep and the saved cluster profiles."""
+    profiles = to_records(read_results("CLUSTER_ANALYSIS_SUMMARY.csv"))
+    return {**get_optimal_cluster_configuration(), "cluster_profiles": profiles}
 
 
-# ──────────────────────────────────────────────
-# Additional Read-Only Endpoints for Web Dashboard
-# ──────────────────────────────────────────────
+# Read-only endpoints for the web dashboard
 @app.get("/dashboard/overview")
 def get_dashboard_overview():
-    """Aggregated overview metrics for the executive landing dashboard."""
-    df_labeled = get_labeled_data()
-    total_prods = len(df_labeled)
-    pos_count = int(df_labeled[TARGET].sum())
-    neg_count = int((df_labeled[TARGET] == 0).sum())
-    fake_prev = round(float(df_labeled[TARGET].mean()) * 100.0, 2)
+    """Return the headline numbers for the landing page."""
+    df = get_labeled_data()
+    n_fake = int(df[TARGET].sum())
 
-    # Dynamic metrics from FINAL_EXPERIMENT_RESULTS.csv
-    results_path = EXPERIMENT_DIR / "FINAL_EXPERIMENT_RESULTS.csv"
-    best_model_name = "lightgbm (review_network_image)"
-    best_fake_f1 = 0.8193
-    best_roc_auc = 0.9191
-    feature_progression = []
-    top_models_list = []
-    protocol_counts = {}
+    results = require_results("FINAL_EXPERIMENT_RESULTS.csv", "No experiment results registered yet.")
+    final = results[results["evaluation_type"].str.contains("Final independent test", na=False)]
+    # Rank on development CV; the holdout only reports the chosen models' scores.
+    ranked = final.dropna(subset=["cv_fake_f1"]).sort_values("cv_fake_f1", ascending=False)
+    top_models = [
+        {
+            "model": f"{r.model} ({r.feature_group})",
+            "f1": round(r.fake_f1, 4),
+            "auc": round(r.roc_auc, 4),
+            "type": "Final Holdout Test",
+            "accuracy": round(r.accuracy, 4),
+        }
+        for r in ranked.head(6).itertuples()
+    ]
+    best = top_models[0] if top_models else {"model": None, "f1": None, "auc": None}
 
-    if results_path.exists():
-        df_res = pd.read_csv(results_path)
+    xgb = final[final["model"] == "xgboost"].set_index("feature_group")
+    group_labels = {
+        "review_only": ("Review Only", "Review Behaviors"),
+        "network_only": ("Network Only", "Network Centrality"),
+        "review_network": ("Review + Network", "Review + Network"),
+        "review_network_image": ("Multimodal (All)", "Multimodal (All Structured)"),
+    }
+    progression = [
+        {
+            "group": label,
+            "f1": round(xgb.loc[group, "fake_f1"], 4),
+            "auc": round(xgb.loc[group, "roc_auc"], 4),
+            "features": len(FEATURE_GROUPS[group][0]),
+            "protocol": "Final independent test",
+        }
+        for group, (label, _) in group_labels.items() if group in xgb.index
+    ]
 
-        # Count records per evaluation protocol
-        if "evaluation_type" in df_res.columns:
-            protocol_counts = df_res["evaluation_type"].value_counts().to_dict()
-
-        df_final = df_res[df_res["evaluation_type"].str.contains("Final independent test", na=False)]
-        if not df_final.empty and "fake_f1" in df_final.columns:
-            best_idx = df_final["fake_f1"].idxmax()
-            best_row = df_final.loc[best_idx]
-            best_model_name = f"{best_row['model']} ({best_row.get('feature_group', '')})"
-            best_fake_f1 = round(float(best_row["fake_f1"]), 4)
-            best_roc_auc = round(float(best_row.get("roc_auc", 0.0)), 4)
-
-            # Feature group progression for XGBoost (Review Only -> Network Only -> Review+Network -> Multimodal)
-            groups = [
-                ("review_only", "Review Only", 12),
-                ("network_only", "Network Only", 4),
-                ("review_network", "Review + Network", 16),
-                ("review_network_image", "Multimodal (All)", 28),
-            ]
-            for g_key, g_name, f_count in groups:
-                match = df_final[(df_final["model"].str.lower() == "xgboost") & (df_final["feature_group"] == g_key)]
-                if not match.empty:
-                    r = match.iloc[0]
-                    feature_progression.append({
-                        "group": g_name,
-                        "f1": round(float(r["fake_f1"]), 4),
-                        "auc": round(float(r.get("roc_auc", 0.0)), 4),
-                        "features": f_count,
-                        "protocol": "Final independent test",
-                    })
-
-            # Top validated models on final holdout test set
-            df_sorted = df_final.sort_values(by="fake_f1", ascending=False)
-            for _, r in df_sorted.head(6).iterrows():
-                top_models_list.append({
-                    "model": f"{r['model']} ({r.get('feature_group', '')})",
-                    "f1": round(float(r["fake_f1"]), 4),
-                    "auc": round(float(r.get("roc_auc", 0.0)), 4),
-                    "type": "Final Holdout Test",
-                    "accuracy": round(float(r.get("accuracy", 0.0)), 4) if pd.notnull(r.get("accuracy")) else None,
-                })
-
-    # Dynamic clustering summary from sweep metrics (no hardcoded defaults)
-    from src.models.clustering_pipeline import get_optimal_cluster_configuration
-    clustering_summary = get_optimal_cluster_configuration(EXPERIMENT_DIR / "KMEANS_SWEEP_METRICS.csv")
-
-    # Dynamic SHAP modality summary
-    network_pct = 35.42
-    shap_path = EXPERIMENT_DIR / "SHAP_FEATURE_IMPORTANCE.csv"
-    if shap_path.exists():
-        df_sh = pd.read_csv(shap_path)
-        if "modality" in df_sh.columns and "mean_abs_shap" in df_sh.columns:
-            tot = df_sh["mean_abs_shap"].sum()
-            if tot > 0:
-                net_sum = df_sh[df_sh["modality"] == "network"]["mean_abs_shap"].sum()
-                network_pct = round(float((net_sum / tot) * 100.0), 2)
-
-    # Recent experiments from FINAL_EXPERIMENT_REGISTRY.csv
-    registry_path = Path("FINAL_EXPERIMENT_REGISTRY.csv")
-    if not registry_path.exists():
-        registry_path = EXPERIMENT_DIR / "FINAL_EXPERIMENT_REGISTRY.csv"
-
-    recent_exps = []
-    if registry_path.exists():
-        df_reg = pd.read_csv(registry_path)
-        recent_exps = df_reg.tail(8).replace({np.nan: None}).to_dict(orient="records")
+    shap_table = read_results("SHAP_FEATURE_IMPORTANCE.csv")
+    network_pct = None
+    if not shap_table.empty:
+        is_network = shap_table["feature"].isin(NETWORK_FEATURES)
+        network_pct = round(float(shap_table.loc[is_network, "percent_importance"].sum()), 2)
 
     return {
         "status": "ok",
         "dataset_statistics": {
-            "total_products": total_prods,
-            "fake_products_count": pos_count,
-            "genuine_products_count": neg_count,
-            "fake_prevalence_pct": fake_prev,
+            "total_products": len(df),
+            "fake_products_count": n_fake,
+            "genuine_products_count": len(df) - n_fake,
+            "fake_prevalence_pct": round(n_fake / len(df) * 100.0, 2),
             "features_count": len(ALL_STRUCTURED_FEATURES),
         },
         "model_statistics": {
             "registered_models_count": len(MODEL_REGISTRY),
-            "best_validated_model": best_model_name,
-            "best_fake_f1": best_fake_f1,
-            "best_roc_auc": best_roc_auc,
+            "best_validated_model": best["model"],
+            "best_fake_f1": best["f1"],
+            "best_roc_auc": best["auc"],
         },
         "feature_groups": [
-            {"name": "Review Behaviors", "feature_count": len(REVIEW_FEATURES), "key": "review_only"},
-            {"name": "Network Centrality", "feature_count": len(NETWORK_FEATURES), "key": "network_only"},
-            {"name": "Review + Network", "feature_count": len(REVIEW_NETWORK_FEATURES), "key": "review_network"},
-            {"name": "Multimodal (All Structured)", "feature_count": len(ALL_STRUCTURED_FEATURES), "key": "review_network_image"},
+            {"name": name, "feature_count": len(FEATURE_GROUPS[group][0]), "key": group}
+            for group, (_, name) in group_labels.items()
         ],
-        "feature_group_progression": feature_progression,
-        "top_models": top_models_list,
-        "protocol_summary": protocol_counts,
-        "clustering_summary": clustering_summary,
-        "shap_summary": {
-            "network_pct": network_pct,
-        },
-        "recent_experiments": recent_exps,
+        "feature_group_progression": progression,
+        "top_models": top_models,
+        "protocol_summary": results["evaluation_type"].value_counts().to_dict(),
+        "clustering_summary": get_optimal_cluster_configuration(),
+        "shap_summary": {"network_pct": network_pct},
+        "recent_experiments": to_records(read_results("FINAL_EXPERIMENT_REGISTRY.csv").tail(8)),
         "system_status": {
-            "api_version": "2.1.0",
+            "api_version": API_VERSION,
             "environment": "production",
             "models_loaded": len(_MODELS),
-            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "timestamp": utc_now(),
         },
     }
 
 
 @app.get("/products")
 def list_products(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
-    search: Optional[str] = None,
+    page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), search: Optional[str] = None
 ):
-    """Retrieve catalog products without exposing ground truth training labels."""
-    df = get_labeled_data()
-    # Copy and protect evaluation ground truth
-    display_df = df.copy()
-    display_df = display_df.drop(columns=[TARGET], errors="ignore")
-
-    if search:
-        try:
-            search_id = int(search)
-            display_df = display_df[display_df["product_ID"] == search_id]
-        except ValueError:
-            pass
-
-    total = len(display_df)
-    start_idx = (page - 1) * page_size
-    end_idx = start_idx + page_size
-    items = display_df.iloc[start_idx:end_idx].replace({np.nan: None}).to_dict(orient="records")
-
-    return {
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "items": items,
-    }
+    """List catalog products without their ground-truth labels; a numeric `search` matches the ID."""
+    df = get_labeled_data().drop(columns=[TARGET])
+    if search and search.strip().isdigit():
+        df = df[df["product_ID"] == int(search)]
+    return paginate(df, page, page_size, "items")
 
 
 @app.get("/experiments")
@@ -693,154 +689,71 @@ def get_experiments(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
 ):
-    """Query the verified experiment registry."""
-    path = Path("FINAL_EXPERIMENT_REGISTRY.csv")
-    if not path.exists():
-        path = EXPERIMENT_DIR / "FINAL_EXPERIMENT_REGISTRY.csv"
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="Experiment registry not found.")
-
-    df = pd.read_csv(path)
-    if evaluation_type and evaluation_type != "All":
-        df = df[df["evaluation_type"].str.contains(evaluation_type, case=False, na=False)]
-    if feature_group and feature_group != "All":
-        df = df[df["feature_group"].str.contains(feature_group, case=False, na=False)]
+    """Query the experiment registry."""
+    df = require_results("FINAL_EXPERIMENT_REGISTRY.csv", "Experiment registry not found.")
+    df = filter_contains(
+        df,
+        evaluation_type=None if evaluation_type == "All" else evaluation_type,
+        feature_group=None if feature_group == "All" else feature_group,
+    )
     if search:
-        mask = (
-            df["experiment_id"].str.contains(search, case=False, na=False)
-            | df["algorithm"].str.contains(search, case=False, na=False)
-            | df["feature_group"].str.contains(search, case=False, na=False)
-        )
-        df = df[mask]
-
-    total = len(df)
-    start = (page - 1) * page_size
-    end = start + page_size
-    records = df.iloc[start:end].replace({np.nan: None}).to_dict(orient="records")
-
-    return {
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "records": records,
-    }
+        columns = df[["experiment_id", "algorithm", "feature_group"]]
+        df = df[columns.apply(lambda c: c.str.contains(search, case=False, na=False)).any(axis=1)]
+    return paginate(df, page, page_size, "records")
 
 
 @app.get("/experiments/{experiment_id}")
 def get_experiment_detail(experiment_id: str):
-    """Retrieve full metadata for a specific experiment."""
-    path = Path("FINAL_EXPERIMENT_REGISTRY.csv")
-    if not path.exists():
-        path = EXPERIMENT_DIR / "FINAL_EXPERIMENT_REGISTRY.csv"
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="Experiment registry not found.")
-
-    df = pd.read_csv(path)
+    """Return one experiment's registry row."""
+    df = require_results("FINAL_EXPERIMENT_REGISTRY.csv", "Experiment registry not found.")
     match = df[df["experiment_id"] == experiment_id]
     if match.empty:
         raise HTTPException(status_code=404, detail=f"Experiment '{experiment_id}' not found.")
-
-    return match.iloc[0].replace({np.nan: None}).to_dict()
+    return to_records(match.head(1))[0]
 
 
 @app.get("/explainability/global")
 def get_global_shap_importance():
-    """Retrieve global TreeSHAP feature importance ranking from empirical benchmarks."""
-    path = EXPERIMENT_DIR / "SHAP_FEATURE_IMPORTANCE.csv"
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="SHAP feature importance not found.")
-
-    df = pd.read_csv(path)
-
-    # Classify feature modalities
-    def get_modality(feat: str) -> str:
-        if feat in NETWORK_FEATURES:
-            return "network"
-        if feat in IMAGE_FEATURES:
-            return "image"
-        if feat in REVIEW_FEATURES:
-            return "review"
-        return "other"
-
-    records = []
-    for _, row in df.iterrows():
-        feat = str(row["feature"])
-        records.append({
-            "feature": feat,
-            "mean_abs_shap": round(float(row["mean_abs_shap"]), 6),
-            "percent_importance": round(float(row["percent_importance"]), 2),
-            "modality": get_modality(feat),
-        })
-
-    # Summary by modality
-    modality_breakdown = {}
-    for r in records:
-        m = r["modality"]
-        modality_breakdown[m] = round(modality_breakdown.get(m, 0.0) + r["percent_importance"], 2)
-
+    """Return the global TreeSHAP importance of each feature and modality."""
+    df = require_results("SHAP_FEATURE_IMPORTANCE.csv", "SHAP feature importance not found.")
+    modality = {
+        feature: name
+        for name, features in (("review", REVIEW_FEATURES), ("network", NETWORK_FEATURES), ("image", IMAGE_FEATURES))
+        for feature in features
+    }
+    df = df.assign(
+        mean_abs_shap=df["mean_abs_shap"].round(6),
+        percent_importance=df["percent_importance"].round(2),
+        modality=df["feature"].map(modality).fillna("other"),
+    )
     return {
-        "features": records,
-        "modality_breakdown": modality_breakdown,
-        "total_features": len(records),
-        "top_feature": records[0]["feature"] if records else None,
+        "features": to_records(df),
+        "modality_breakdown": df.groupby("modality")["percent_importance"].sum().round(2).to_dict(),
+        "total_features": len(df),
+        "top_feature": df["feature"].iloc[0],
     }
 
 
 @app.get("/clustering/details")
 def get_clustering_details():
-    """Retrieve comprehensive clustering sweep ($k=2..20$) and cluster profile comparisons."""
-    from src.models.clustering_pipeline import get_optimal_cluster_configuration
-
-    sweep_path = EXPERIMENT_DIR / "KMEANS_SWEEP_METRICS.csv"
-    k2_path = EXPERIMENT_DIR / "CLUSTER_PROFILES_K2.csv"
-    k20_path = EXPERIMENT_DIR / "CLUSTER_PROFILES_K20.csv"
-
-    sweep_metrics = []
-    if sweep_path.exists():
-        df_sw = pd.read_csv(sweep_path)
-        sweep_metrics = df_sw.replace({np.nan: None}).to_dict(orient="records")
-
-    k2_profiles = []
-    if k2_path.exists():
-        df_k2 = pd.read_csv(k2_path)
-        k2_profiles = df_k2.replace({np.nan: None}).to_dict(orient="records")
-
-    k20_profiles = []
-    if k20_path.exists():
-        df_k20 = pd.read_csv(k20_path)
-        k20_profiles = df_k20.replace({np.nan: None}).to_dict(orient="records")
-
-    clustering_summary = get_optimal_cluster_configuration(sweep_path)
-
+    """Return the k-means sweep and the k=2 and k=20 cluster profiles."""
+    summary = get_optimal_cluster_configuration()
     return {
-        "sweep_metrics": sweep_metrics,
-        "k2_profiles": k2_profiles,
-        "k20_profiles": k20_profiles,
-        "optimal_k": clustering_summary["selected_k"],
-        "optimal_silhouette": clustering_summary["silhouette_score"],
-        "clustering_summary": clustering_summary,
+        "sweep_metrics": to_records(read_results("KMEANS_SWEEP_METRICS.csv")),
+        "k2_profiles": to_records(read_results("CLUSTER_PROFILES_K2.csv")),
+        "k20_profiles": to_records(read_results("CLUSTER_PROFILES_K20.csv")),
+        "optimal_k": summary["selected_k"],
+        "optimal_silhouette": summary["silhouette_score"],
+        "clustering_summary": summary,
     }
 
 
 @app.get("/network/summary")
 def get_network_summary():
-    """Retrieve graph ML benchmark metrics and synthetic ring robustness evaluation."""
-    bench_path = EXPERIMENT_DIR / "GRAPH_ML_BENCHMARK.csv"
-    ring_path = EXPERIMENT_DIR / "SYNTHETIC_RING_ROBUSTNESS.csv"
-
-    benchmarks = []
-    if bench_path.exists():
-        df_b = pd.read_csv(bench_path)
-        benchmarks = df_b.replace({np.nan: None}).to_dict(orient="records")
-
-    ring_evals = []
-    if ring_path.exists():
-        df_r = pd.read_csv(ring_path)
-        ring_evals = df_r.head(20).replace({np.nan: None}).to_dict(orient="records")
-
+    """Return the graph model benchmark and the synthetic ring evaluation."""
     return {
-        "benchmarks": benchmarks,
-        "ring_evaluations": ring_evals,
+        "benchmarks": to_records(read_results("GRAPH_ML_BENCHMARK.csv")),
+        "ring_evaluations": to_records(read_results("SYNTHETIC_RING_ROBUSTNESS.csv").head(20)),
         "node_features": NETWORK_FEATURES,
         "real_network_available": False,
         "real_network_note": "Real full Amazon reviewer graph raw archive is not bundled; network analysis uses extracted centralities and synthetic ring simulations.",
@@ -848,96 +761,66 @@ def get_network_summary():
 
 
 @app.get("/network/graph")
-def get_network_sample_graph(
-    noise_level: float = Query(0.1, ge=0.0, le=0.5),
-):
-    """
-    Generate interactive demonstration bipartite network with reviewer and product nodes
-    and an injected coordinated fraud ring for the React Flow Network Explorer.
-    Dynamically computes degree, PageRank, projection clustering coefficient, and coordinated edge ratios.
-    """
-    import networkx as nx
-    from src.graph.synthetic_rings import generate_synthetic_review_ring
-
-    seed = int(42 + round(noise_level * 1000))
-    n_honest_revs = int(16 + round(24 * (1.0 + noise_level * 1.5)))
-    n_honest_prods = int(10 + round(10 * noise_level))
-    conn_prob = max(0.60, round(0.92 - noise_level * 0.45, 2))
-
+def get_network_sample_graph(noise_level: float = Query(0.1, ge=0.0, le=0.5)):
+    """Generate a synthetic reviewer-product graph with one fraud ring, for the network page."""
     df_ring, ring_revs, target_prods = generate_synthetic_review_ring(
         n_ring_reviewers=8,
         n_target_products=5,
-        connection_prob=conn_prob,
-        n_honest_reviewers=n_honest_revs,
-        n_honest_products=n_honest_prods,
+        connection_prob=max(0.60, round(0.92 - noise_level * 0.45, 2)),
+        n_honest_reviewers=int(16 + round(24 * (1.0 + noise_level * 1.5))),
+        n_honest_products=int(10 + round(10 * noise_level)),
         honest_reviews_per_user=2,
-        random_seed=seed,
+        random_seed=int(42 + round(noise_level * 1000)),
     )
-
-    # Construct NetworkX bipartite graph to compute topological metrics
-    B = nx.Graph()
     products = sorted(df_ring["product_ID"].unique())
     reviewers = sorted(df_ring["reviewer_ID"].unique())
+    B = nx.Graph()
+    B.add_nodes_from(products)
+    B.add_nodes_from(reviewers)
+    B.add_edges_from(df_ring[["reviewer_ID", "product_ID"]].itertuples(index=False, name=None))
 
-    for p in products:
-        B.add_node(p, bipartite=0)
-    for r in reviewers:
-        B.add_node(r, bipartite=1)
-    for _, row in df_ring.iterrows():
-        B.add_edge(row["reviewer_ID"], row["product_ID"])
-
-    # PageRank over bipartite graph
-    pagerank_scores = nx.pagerank(B, alpha=0.85)
-
-    # Clustering coefficient on projected product co-review graph
+    # Product metrics come from the co-review projection; reviewers are not part of it.
     P = nx.bipartite.weighted_projected_graph(B, products)
-    clustering_scores = nx.clustering(P)
+    pagerank = nx.pagerank(B, alpha=0.85)
+    clustering = nx.clustering(P)
+    weighted_degree = dict(P.degree(weight="weight"))
+    eigenvector = nx.eigenvector_centrality(P, max_iter=1000, weight="weight")
+    suspicious = ring_revs | target_prods
 
-    nodes = []
-    edges = []
+    def node(node_id: str, label: str, kind: str, x: int, y: int) -> Dict[str, Any]:
+        neighbors = list(B.neighbors(node_id))
+        is_product = kind == "product"
+        return {
+            "id": node_id,
+            "label": label,
+            "type": kind,
+            "is_suspicious": node_id in suspicious,
+            "degree": len(neighbors),
+            "pagerank": round(pagerank[node_id], 6),
+            "clustering_coef": round(clustering[node_id], 4) if is_product else None,
+            "weighted_degree": weighted_degree[node_id] if is_product else None,
+            "eigenvector_cent": round(eigenvector[node_id], 4) if is_product else None,
+            "coordinated_edge_ratio": round(sum(n in suspicious for n in neighbors) / len(neighbors), 4),
+            "position": {"x": x, "y": y},
+        }
 
-    for idx, p in enumerate(products):
-        is_target = p in target_prods
-        deg = int(B.degree(p))
-        fake_neighbors = sum(1 for u in B.neighbors(p) if u in ring_revs)
-        coord_ratio = round(fake_neighbors / deg, 4) if deg > 0 else 0.0
-        nodes.append({
-            "id": str(p),
-            "label": f"Product {p.replace('target_prod_', 'T-').replace('honest_prod_', 'H-')}",
-            "type": "product",
-            "is_suspicious": is_target,
-            "degree": deg,
-            "pagerank": round(float(pagerank_scores.get(p, 0.0)), 6),
-            "clustering_coef": round(float(clustering_scores.get(p, 0.0)), 4),
-            "coordinated_edge_ratio": coord_ratio,
-            "position": {"x": 600, "y": 60 + idx * 55},
-        })
-
-    for idx, r in enumerate(reviewers):
-        is_ring = r in ring_revs
-        deg = int(B.degree(r))
-        fake_neighbors = sum(1 for v in B.neighbors(r) if v in target_prods)
-        coord_ratio = round(fake_neighbors / deg, 4) if deg > 0 else 0.0
-        nodes.append({
-            "id": str(r),
-            "label": f"Reviewer {r.replace('ring_rev_', 'R-Ring-').replace('honest_rev_', 'R-Honest-')}",
-            "type": "reviewer",
-            "is_suspicious": is_ring,
-            "degree": deg,
-            "pagerank": round(float(pagerank_scores.get(r, 0.0)), 6),
-            "clustering_coef": None,
-            "coordinated_edge_ratio": coord_ratio,
-            "position": {"x": 100, "y": 40 + idx * 30},
-        })
-
-    for idx, row in df_ring.iterrows():
-        edges.append({
-            "id": f"e_{row['reviewer_ID']}_{row['product_ID']}",
-            "source": str(row["reviewer_ID"]),
-            "target": str(row["product_ID"]),
-            "is_fake": bool(row["is_fake_review"] == 1),
+    nodes = [
+        node(p, f"Product {p.replace('target_prod_', 'T-').replace('honest_prod_', 'H-')}", "product", 600, 60 + i * 55)
+        for i, p in enumerate(products)
+    ] + [
+        node(r, f"Reviewer {r.replace('ring_rev_', 'R-Ring-').replace('honest_rev_', 'R-Honest-')}", "reviewer", 100, 40 + i * 30)
+        for i, r in enumerate(reviewers)
+    ]
+    edges = [
+        {
+            "id": f"e_{e.reviewer_ID}_{e.product_ID}",
+            "source": e.reviewer_ID,
+            "target": e.product_ID,
+            "is_fake": bool(e.is_fake_review),
             "weight": 1.0,
-        })
+        }
+        for e in df_ring.itertuples()
+    ]
 
     return {
         "nodes": nodes,
@@ -955,66 +838,33 @@ def get_network_sample_graph(
     }
 
 
-# ──────────────────────────────────────────────
-# System Integrity & Runtime Environment Endpoints
-# ──────────────────────────────────────────────
+# System information
 @app.get("/system/environment")
 def get_system_environment():
-    """Retrieve runtime Python and library dependencies version information."""
-    import platform
-    import sys
-    import sklearn
-    import xgboost
-    import catboost
-    import fastapi
-
+    """Return the running Python and library versions."""
     return {
-        "python_version": sys.version.split()[0],
+        "python_version": platform.python_version(),
         "full_python_version": sys.version,
         "sklearn_version": sklearn.__version__,
         "xgboost_version": xgboost.__version__,
         "catboost_version": catboost.__version__,
         "fastapi_version": fastapi.__version__,
         "platform": platform.platform(),
-        "docker_supported_python": "3.11",
+        "docker_supported_python": "3.14",
         "host_runtime_status": "verified",
     }
 
 
 @app.get("/system/test-report")
 def get_system_test_report():
-    """Retrieve verified test execution report metadata from outputs/test_report.json."""
-    report_path = Path("outputs/test_report.json")
-    if not report_path.exists():
-        return {
-            "status": "not_available",
-            "message": "No verified test report available.",
-            "total_tests": None,
-            "passed": None,
-            "failed": None,
-            "skipped": None,
-            "test_execution_date": None,
-            "environment": None,
-            "test_command": None,
-        }
-
+    """Return the saved test run from outputs/test_report.json."""
+    empty = dict.fromkeys(
+        ["total_tests", "passed", "failed", "skipped", "test_execution_date", "environment", "test_command"]
+    )
+    path = OUTPUT_DIR / "test_report.json"
+    if not path.exists():
+        return {"status": "not_available", "message": "No verified test report available.", **empty}
     try:
-        with open(report_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return {
-            "status": "available",
-            **data,
-        }
-    except Exception as exc:
-        return {
-            "status": "error",
-            "message": f"Failed to parse test report: {exc}",
-            "total_tests": None,
-            "passed": None,
-            "failed": None,
-            "skipped": None,
-            "test_execution_date": None,
-            "environment": None,
-            "test_command": None,
-        }
-
+        return {"status": "available", **json.loads(path.read_text(encoding="utf-8"))}
+    except json.JSONDecodeError as exc:
+        return {"status": "error", "message": f"Failed to parse test report: {exc}", **empty}

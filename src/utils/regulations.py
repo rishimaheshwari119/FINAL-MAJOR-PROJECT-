@@ -1,9 +1,4 @@
-"""
-Indian Regulatory Framework for Fake Review Prevention & Consumer Protection.
-
-Provides structured regulatory references, citations, and compliance guidelines
-under the Consumer Protection Act 2019 and Bureau of Indian Standards (BIS).
-"""
+"""Indian rules on fake reviews: the Consumer Protection Act 2019 and the BIS standard."""
 
 from __future__ import annotations
 
@@ -11,7 +6,7 @@ from typing import Any, Dict, List
 
 
 def get_indian_regulatory_framework() -> Dict[str, Any]:
-    """Return verified Indian e-commerce consumer protection and review transparency regulations."""
+    """Return the regulations with their sources."""
     return {
         "jurisdiction": "India",
         "primary_statute": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",

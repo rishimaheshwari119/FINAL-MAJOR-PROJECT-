@@ -1,22 +1,5 @@
 #!/usr/bin/env python3
-"""
-Canonical Final Packaging Script for Fake Review Detection Project.
-Produces: MAJOR_PROJECT_FINAL_UI.zip
-
-Includes:
-- src/ (FastAPI backend, ML pipelines, graph models, evaluation, explainability)
-- tests/ (Full backend pytest suite - 37 tests)
-- frontend/ (Clean 6-page React 18 / TypeScript / Vite source code, tests, and PDF report generator)
-- docs/ (Architecture, API contracts, model registries)
-- configs/
-- scripts/ (verify_model_registry.py, generate_test_report.py, capture_screenshots.py)
-- outputs/models/ (All 21 registered serialized model pipelines)
-- outputs/experiments/ (All empirical CSV benchmarks, cluster summaries, SHAP rankings)
-- outputs/screenshots/ (Live screenshots of the 6 application pages)
-- data/ (Reference datasets)
-- start_application.sh (Unified full-stack launcher)
-- Root documentation (README.md, SETUP_GUIDE.md, API_DOCUMENTATION.md, DATASET_SETUP.md, Dockerfile, etc.)
-"""
+"""Zip the project for submission, without virtual environments, caches and datasets over 5 MB."""
 
 import hashlib
 import zipfile
@@ -62,16 +45,14 @@ with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
 
         rel_parts = path.relative_to(root_dir).parts
 
-        # Check directory exclusions
         if any(ex in rel_parts for ex in EXCLUDE_DIRS):
             continue
 
-        # Check file extension exclusions
         if path.suffix in EXCLUDE_EXTENSIONS:
             continue
 
         file_size = path.stat().st_size
-        # Skip raw uncompressed datasets > 5MB, keep model pipelines
+        # Leave out large datasets, keep the models
         if path.suffix == ".gz" and file_size > MAX_FILE_SIZE:
             print(f"  [SKIPPED OVERSIZED DATASET] {path.relative_to(root_dir)} ({file_size / (1024*1024):.2f} MB)")
             continue
@@ -81,7 +62,6 @@ with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         file_count += 1
         total_uncompressed_bytes += file_size
 
-# Test zip integrity
 with zipfile.ZipFile(zip_path, "r") as zf:
     corrupt = zf.testzip()
     if corrupt:

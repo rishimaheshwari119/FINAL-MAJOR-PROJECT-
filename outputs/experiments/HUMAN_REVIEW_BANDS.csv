@@ -1,0 +1,6 @@
+model_name,half_width,dev_review_share,dev_accuracy_all,dev_accuracy_decided,dev_accuracy_reviewed,holdout_review_share,holdout_accuracy_all,holdout_accuracy_decided,holdout_accuracy_reviewed
+calibrated_review_network_image_xgboost,0.15,0.1315,0.8579,0.9013,0.5714,0.1486,0.8453,0.8977,0.5455
+review_network_image_random_forest,0.14,0.153,0.8561,0.9024,0.5995,0.1577,0.8288,0.8788,0.5619
+review_network_image_catboost,0.19,0.124,0.8576,0.9009,0.5515,0.1156,0.8423,0.8829,0.5325
+tuned_lightgbm,0.22,0.1372,0.8576,0.9011,0.5836,0.1532,0.8423,0.8918,0.5686
+review_network_image_tabicl,0.08,0.0504,0.8809,0.9003,0.5149,0.0511,0.8574,0.875,0.5294

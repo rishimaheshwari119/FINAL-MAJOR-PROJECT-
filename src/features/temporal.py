@@ -1,18 +1,7 @@
-"""
-Temporal Dynamics Feature Extraction and Analysis Module.
+"""Extra features about review timing.
 
-Extracts burstiness, velocity, rating entropy, and temporal concentration metrics
-from product-level inter-review statistics.
-
-DATA AVAILABILITY NOTE:
-Raw review-level timestamps reside in the ~1 GB 'UCSD_home_and_kitchen_reviews.csv.gz'
-dataset (not provided in the local repository). To maintain scientific integrity without
-fabricating artificial timestamps, temporal analysis rigorously leverages the verified
-inter-review interval features already present in the product dataset:
-- avg_days_between_reviews
-- stdev_days_between_reviews
-- max_days_between_reviews
-- min_days_between_reviews
+The raw review dates are in a 1 GB file that is not included, so these are computed from the
+review gap columns already in the product data.
 """
 
 from __future__ import annotations
@@ -40,24 +29,17 @@ TEMPORAL_FEATURE_NAMES = [
 
 
 def compute_temporal_proxy_features(df_product: pd.DataFrame) -> pd.DataFrame:
-    """Compute temporal dynamics features from product-level inter-review statistics.
-
-    Features generated:
-      - review_velocity: Rate of reviews accumulated per day over the product lifespan.
-      - review_burstiness: Coefficient of variation (sigma / mu) of inter-review intervals.
-      - rating_entropy: Shannon entropy across the bimodal rating distribution.
-      - temporal_concentration: Inverse of average inter-review days.
-    """
+    """Add review speed, burstiness, rating entropy and concentration of reviews in time."""
     df = df_product.copy()
 
-    # 1. Review Velocity: reviews per day
+    # Reviews per day
     total_span_days = df["avg_days_between_reviews"] * (df["n_of_reviews"] - 1).clip(lower=1)
     df["review_velocity"] = df["n_of_reviews"] / total_span_days.clip(lower=1.0)
 
-    # 2. Review Burstiness: coefficient of variation of inter-review intervals
+    # Burstiness: spread of the review gaps relative to their mean
     df["review_burstiness"] = df["stdev_days_between_reviews"] / df["avg_days_between_reviews"].clip(lower=0.01)
 
-    # 3. Rating Entropy: Shannon entropy across 1-star, 5-star, and middle ratings
+    # Entropy over 1-star, 5-star and middle ratings
     def calc_entropy(row: pd.Series) -> float:
         p1 = max(0.0, float(row["share_1star"]))
         p5 = max(0.0, float(row["share_5star"]))
@@ -72,7 +54,7 @@ def compute_temporal_proxy_features(df_product: pd.DataFrame) -> pd.DataFrame:
 
     df["rating_entropy"] = df.apply(calc_entropy, axis=1)
 
-    # 4. Temporal Concentration: inverse inter-review time
+    # Higher when reviews come close together
     df["temporal_concentration"] = 1.0 / (df["avg_days_between_reviews"].clip(lower=0.1))
 
     logger.info("Computed 4 temporal features: %s", TEMPORAL_FEATURE_NAMES)
@@ -82,49 +64,26 @@ def compute_temporal_proxy_features(df_product: pd.DataFrame) -> pd.DataFrame:
 def evaluate_temporal_feature_impact(
     df_product: pd.DataFrame,
 ) -> Dict[str, Any]:
-    """Empirically evaluate the additive value of temporal features over Review+Network features."""
+    """Check whether the timing features improve on review and network features."""
     df_with_temp = compute_temporal_proxy_features(df_product)
 
-    # Base features: Review + Network
-    X_base = df_with_temp[REVIEW_NETWORK_FEATURES].values
-    # Base + Temporal
-    X_temp = df_with_temp[REVIEW_NETWORK_FEATURES + TEMPORAL_FEATURE_NAMES].values
-    y = df_with_temp[TARGET].values
+    y = df_with_temp[TARGET]
+    feature_sets = {
+        "Review + Network (16 features)": REVIEW_NETWORK_FEATURES,
+        "Review + Network + Temporal (20 features)": REVIEW_NETWORK_FEATURES + TEMPORAL_FEATURE_NAMES,
+    }
+    results = []
+    for features in feature_sets.values():
+        split = train_test_split(df_with_temp[features], y, test_size=0.20, random_state=RANDOM_SEED, stratify=y)
+        X_train, X_test, y_train, y_test = split
+        scaler = StandardScaler().fit(X_train)
+        model = xgb.XGBClassifier(eval_metric="logloss", random_state=RANDOM_SEED, n_estimators=100, max_depth=5)
+        model.fit(scaler.transform(X_train), y_train)
+        prob = model.predict_proba(scaler.transform(X_test))[:, 1]
+        results.append(compute_all_metrics(y_test, (prob >= 0.5).astype(int), prob))
 
-    # Stratified 80/20 split
-    X_tr_b, X_te_b, y_tr, y_te = train_test_split(X_base, y, test_size=0.20, random_state=RANDOM_SEED, stratify=y)
-    X_tr_t, X_te_t, _, _ = train_test_split(X_temp, y, test_size=0.20, random_state=RANDOM_SEED, stratify=y)
-
-    scaler_b = StandardScaler()
-    X_tr_b = scaler_b.fit_transform(X_tr_b)
-    X_te_b = scaler_b.transform(X_te_b)
-
-    scaler_t = StandardScaler()
-    X_tr_t = scaler_t.fit_transform(X_tr_t)
-    X_te_t = scaler_t.transform(X_te_t)
-
-    # Fit XGBoost on Base
-    clf_base = xgb.XGBClassifier(eval_metric="logloss", random_state=RANDOM_SEED, n_estimators=100, max_depth=5)
-    clf_base.fit(X_tr_b, y_tr)
-    pred_b = clf_base.predict(X_te_b)
-    prob_b = clf_base.predict_proba(X_te_b)[:, 1]
-    metrics_base = compute_all_metrics(y_te, pred_b, prob_b)
-
-    # Fit XGBoost on Base + Temporal
-    clf_temp = xgb.XGBClassifier(eval_metric="logloss", random_state=RANDOM_SEED, n_estimators=100, max_depth=5)
-    clf_temp.fit(X_tr_t, y_tr)
-    pred_t = clf_temp.predict(X_te_t)
-    prob_t = clf_temp.predict_proba(X_te_t)[:, 1]
-    metrics_temp = compute_all_metrics(y_te, pred_t, prob_t)
-
-    comparison = [
-        {"feature_set": "Review + Network (16 features)", **metrics_base},
-        {"feature_set": "Review + Network + Temporal (20 features)", **metrics_temp},
-    ]
-
-    df_comp = pd.DataFrame(comparison)
+    df_comp = pd.DataFrame([{"feature_set": name, **m} for name, m in zip(feature_sets, results)])
     out_csv = EXPERIMENT_DIR / "TEMPORAL_FEATURE_EVALUATION.csv"
     df_comp.to_csv(out_csv, index=False)
     logger.info("Saved temporal evaluation to %s", out_csv)
-
-    return {"comparison_df": df_comp, "metrics_base": metrics_base, "metrics_temp": metrics_temp}
+    return {"comparison_df": df_comp, "metrics_base": results[0], "metrics_temp": results[1]}

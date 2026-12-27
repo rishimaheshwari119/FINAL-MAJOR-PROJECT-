@@ -10,3 +10,8 @@ __pycache__/
 .DS_Store
 *.log
 
+frontend/
+*.zip
+docs/
+tests/
+outputs/screenshots/

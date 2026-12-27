@@ -6,7 +6,7 @@
 ---
 
 ### Prerequisites
-- **Python**: 3.10, 3.11, or 3.12 (CPython)
+- **Python**: 3.13 or 3.14, except 3.14.1 (a NetworkX restriction)
 - **Node.js**: v18.0.0 or higher
 - **npm**: v9.0.0 or higher
 - **Memory**: Minimum 4 GB RAM
@@ -63,15 +63,15 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
-### Docker Execution (Zero-Install Method)
+### Docker (API only)
 
-If you prefer to run inside containers without installing Python or Node locally:
+This runs the FastAPI backend without installing Python. The image includes the data, the models and the TabICLv2 weights.
 
 ```bash
 docker compose up --build
 ```
 
-Both backend and frontend will initialize and bind to `localhost:8000` and `localhost:5173`.
+The API runs at `http://localhost:8000`. Start the dashboard separately with `cd frontend && npm install && npm run dev`.
 
 ---
 

@@ -35,11 +35,14 @@ describe('App Root and Navigation Flow', () => {
     expect(screen.getByText(/v2.1.0 • Rishi Maheshwari/i)).toBeInTheDocument();
   });
 
-  it('renders exactly the six navigation links in sidebar', () => {
+  it('renders every navigation link in sidebar', () => {
     renderTestApp();
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
     expect(screen.getByText('Product Checker')).toBeInTheDocument();
+    expect(screen.getByText('Compare Products')).toBeInTheDocument();
+    expect(screen.getByText('Bulk Check')).toBeInTheDocument();
     expect(screen.getByText('Model Comparison')).toBeInTheDocument();
+    expect(screen.getByText('Model Mistakes')).toBeInTheDocument();
     expect(screen.getByText('Network Analysis')).toBeInTheDocument();
     expect(screen.getByText('Clustering & Explainability')).toBeInTheDocument();
     expect(screen.getByText('Reports & Exports')).toBeInTheDocument();
@@ -69,7 +72,7 @@ describe('App Root and Navigation Flow', () => {
 
   it('navigates cleanly to Reports & Exports', () => {
     renderTestApp('/reports');
-    expect(screen.getByText('Academic Reports & Document Exports')).toBeInTheDocument();
-    expect(screen.getByText(/Product Prediction Audit Report/i)).toBeInTheDocument();
+    expect(screen.getByText('Reports and Exports')).toBeInTheDocument();
+    expect(screen.getByText(/Product Prediction Report/i)).toBeInTheDocument();
   });
 });

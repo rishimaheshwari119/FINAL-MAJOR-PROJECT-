@@ -45,7 +45,7 @@
 
 - `with_img_feats` (3,327) ⊂ `without_img_feats` (3,408) — 81 products lack image data
 - `text_feats` (3,327) = same products as `with_img_feats`
-- All 3,327/3,408 labelled products also appear in UCSD (64,585)
+- `product_ID` is NOT a shared key with UCSD: the same IDs exist there, but their features are uncorrelated. Never join on it.
 - Labels are consistent across datasets for shared products (verified)
 - Feature values are identical for shared features between img/noimg datasets (verified)
 - UCSD has NO fake labels — used only for unsupervised clustering / semi-supervised inference
@@ -100,7 +100,6 @@ MAJOR PROJECT FINAL/
 ├── venv/                    (Python 3.14 virtual environment)
 ├── docs/                    (new — project documentation)
 ├── src/                     (new — modular source code)
-├── legacy/                  (new — preserved original code)
 ├── tests/                   (new — automated tests)
 ├── outputs/                 (new — experiments, models, figures)
 └── configs/                 (new — experiment configurations)

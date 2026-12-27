@@ -1,12 +1,8 @@
-"""
-Comprehensive Graph Machine Learning Benchmark:
-Tabular Baseline vs Inductive KNN Aggregation vs Genuine Node2Vec vs Genuine GraphSAGE vs Spectral Embeddings.
+"""Compare graph models with the plain table model on the same 80/20 split.
 
-LEAKAGE-FREE PROTOCOL:
-- 80/20 Stratified Split: Development (80%) vs Untouched Final Holdout (20%).
-- Graph representations (KNN, Node2Vec, GraphSAGE) are fitted/trained on Development data.
-- Downstream models are evaluated on the untouched Final Holdout.
-- Investigates and reconciles the historical PPT claim of GraphSAGE F1=0.822.
+The graph links each product to its 6 nearest neighbours by network features. It is not the
+real co-review graph, which needs the raw review file that we do not have locally.
+Everything is fitted on development products and scored on the holdout.
 """
 
 from __future__ import annotations
@@ -15,20 +11,20 @@ import logging
 import sys
 import time
 from pathlib import Path
-import pandas as pd
-import numpy as np
-import networkx as nx
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score, average_precision_score
-import xgboost as xgb
+
 import catboost as cb
+import networkx as nx
+import numpy as np
+import pandas as pd
+import xgboost as xgb
+from sklearn.neighbors import NearestNeighbors
+from sklearn.preprocessing import StandardScaler
 
 project_root = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(project_root))
 
 from src.config import EXPERIMENT_DIR, NETWORK_FEATURES, REVIEW_FEATURES, TARGET, RANDOM_SEED
-from src.data.data_loader import load_product_data
+from src.data.data_loader import load_product_data, split_dev_test
 from src.graph.gnn_models import (
     TrainableGraphSAGE,
     generate_node2vec_walks,
@@ -42,225 +38,107 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s]: %(m
 logger = logging.getLogger("gnn_benchmark")
 
 
-def main():
-    logger.info("Loading labelled product dataset (without image feats for max sample coverage)...")
-    df = load_product_data(with_images=False)
+def graphsage_holdout_probabilities(
+    df: pd.DataFrame, df_dev: pd.DataFrame, df_test: pd.DataFrame
+) -> tuple[np.ndarray, float, float]:
+    """Train GraphSAGE on dev nodes; return (P(fake) in df_test row order, train s, inference s).
 
-    # 1. Stratified Holdout Split: Development (80%) vs Final Test (20%)
-    df_dev, df_test = train_test_split(
-        df, test_size=0.20, random_state=RANDOM_SEED, stratify=df[TARGET]
+    df must have a RangeIndex, so the index labels of df_dev and df_test are row positions in df.
+    """
+    dev_pos, test_pos = df_dev.index.values, df_test.index.values
+    features = REVIEW_FEATURES + NETWORK_FEATURES
+    X = StandardScaler().fit(df_dev[features]).transform(df[features])
+    net = StandardScaler().fit(df_dev[NETWORK_FEATURES]).transform(df[NETWORK_FEATURES])
+    adj = NearestNeighbors(n_neighbors=6, metric="cosine").fit(net).kneighbors_graph(net).toarray()
+
+    # 85% of dev trains the network, 15% is used for early stopping
+    n_train = int(len(dev_pos) * 0.85)
+    train_mask, val_mask = np.zeros((2, len(df)), dtype=bool)
+    train_mask[dev_pos[:n_train]] = True
+    val_mask[dev_pos[n_train:]] = True
+
+    t0 = time.perf_counter()
+    sage = TrainableGraphSAGE(in_dim=len(features), hidden_dim=32, out_dim=16, lr=0.01, seed=RANDOM_SEED)
+    sage.fit(X, adj, df[TARGET].values, train_mask=train_mask, val_mask=val_mask, max_epochs=120, patience=15)
+    t1 = time.perf_counter()
+    prob = sage.predict_proba(X, adj)
+    # Positions, not a boolean mask: a mask returns df order, which does not match df_test's labels.
+    return prob[test_pos], t1 - t0, time.perf_counter() - t1
+
+
+def xgb_model() -> xgb.XGBClassifier:
+    return xgb.XGBClassifier(eval_metric="logloss", random_state=RANDOM_SEED, n_estimators=100, max_depth=5)
+
+
+def main():
+    # The dataset without image features has more labelled products.
+    df = load_product_data(with_images=False)
+    df_dev, df_test = split_dev_test(df)
+    y_dev, y_test = df_dev[TARGET].values, df_test[TARGET].values
+    rows = []
+
+    def add_row(name: str, prob: np.ndarray, train_time: float, inference_time: float) -> None:
+        metrics = compute_all_metrics(y_test, (prob >= 0.5).astype(int), prob)
+        rows.append({"model": name, **metrics, "train_time_s": train_time, "inference_time_s": inference_time})
+        print(f"{name:45s} | AUC: {metrics['roc_auc']:.4f} | Fake F1: {metrics['fake_f1']:.4f} | {train_time:.1f}s")
+
+    def evaluate(name: str, model, X_dev: np.ndarray, X_test: np.ndarray, embedding_time: float = 0.0) -> None:
+        t0 = time.perf_counter()
+        model.fit(X_dev, y_dev)
+        t1 = time.perf_counter()
+        prob = model.predict_proba(X_test)[:, 1]
+        add_row(name, prob, embedding_time + t1 - t0, time.perf_counter() - t1)
+
+    def scaled(features: list[str]) -> tuple[np.ndarray, np.ndarray]:
+        scaler = StandardScaler().fit(df_dev[features])
+        return scaler.transform(df_dev[features]), scaler.transform(df_test[features])
+
+    tab_dev, tab_test = scaled(REVIEW_FEATURES + NETWORK_FEATURES)
+    rev_dev, rev_test = scaled(REVIEW_FEATURES)
+    # Standardize before cosine neighbour search; unscaled, w_degree swamps the other features.
+    net_dev, net_test = scaled(NETWORK_FEATURES)
+
+    evaluate("Tabular XGBoost (Handcrafted Centrality)", xgb_model(), tab_dev, tab_test)
+    catboost = cb.CatBoostClassifier(iterations=150, learning_rate=0.08, depth=5, verbose=0, random_seed=RANDOM_SEED)
+    evaluate("Tabular CatBoost (Handcrafted Centrality)", catboost, tab_dev, tab_test)
+
+    knn = KNNNeighborAggregator(n_neighbors=8).fit(net_dev, df_dev["product_ID"].values)
+    evaluate(
+        "KNN Neighbour Aggregation + XGBoost", xgb_model(),
+        np.hstack([tab_dev, knn.transform(net_dev)]), np.hstack([tab_test, knn.transform(net_test)]),
     )
 
-    y_dev = df_dev[TARGET].values
-    y_test = df_test[TARGET].values
+    # The embedding graph holds development products only; a holdout product takes the
+    # embedding of its nearest development product.
+    neighbors = NearestNeighbors(n_neighbors=6, metric="cosine").fit(net_dev)
+    dev_ids = df_dev["product_ID"].tolist()
+    graph = nx.from_numpy_array(neighbors.kneighbors_graph(net_dev).toarray())
+    graph = nx.relabel_nodes(graph, dict(enumerate(dev_ids)))
+    nearest = neighbors.kneighbors(net_test, n_neighbors=1, return_distance=False).ravel()
 
-    benchmark_rows = []
+    def node2vec_embeddings() -> np.ndarray:
+        walks = generate_node2vec_walks(graph, num_walks=8, walk_length=15, seed=RANDOM_SEED)
+        vectors = train_node2vec_embeddings(walks, dim=16, window_size=3, epochs=4, seed=RANDOM_SEED)
+        return np.array([vectors[i] for i in dev_ids])
 
-    # =========================================================================
-    # A. Tabular XGBoost (Review + Handcrafted Network Centrality)
-    # =========================================================================
-    logger.info("1/6 Running Tabular XGBoost (Handcrafted Centrality Baseline)...")
-    feats_tabular = REVIEW_FEATURES + NETWORK_FEATURES
-    scaler_tab = StandardScaler()
-    X_dev_tab = scaler_tab.fit_transform(df_dev[feats_tabular])
-    X_test_tab = scaler_tab.transform(df_test[feats_tabular])
+    def spectral_embeddings() -> np.ndarray:
+        return compute_spectral_graph_embeddings(graph, dim=16, nodes=dev_ids).drop(columns="product_ID").to_numpy()
 
-    t0 = time.perf_counter()
-    clf_xgb = xgb.XGBClassifier(eval_metric="logloss", random_state=RANDOM_SEED, n_estimators=100, max_depth=5)
-    clf_xgb.fit(X_dev_tab, y_dev)
-    t_train = time.perf_counter() - t0
+    def evaluate_embedding(name: str, embed) -> None:
+        t0 = time.perf_counter()
+        vectors = embed()
+        elapsed = time.perf_counter() - t0
+        evaluate(name, xgb_model(), np.hstack([rev_dev, vectors]), np.hstack([rev_test, vectors[nearest]]), elapsed)
 
-    t1 = time.perf_counter()
-    pred_xgb = clf_xgb.predict(X_test_tab)
-    prob_xgb = clf_xgb.predict_proba(X_test_tab)[:, 1]
-    t_inf = time.perf_counter() - t1
+    evaluate_embedding("Genuine Node2Vec (SGNS d=16) + XGBoost", node2vec_embeddings)
+    sage = graphsage_holdout_probabilities(df, df_dev, df_test)
+    add_row("Genuine Trainable GraphSAGE (Neural GNN)", *sage)
+    evaluate_embedding("Spectral Graph Embeddings (d=16) + XGBoost", spectral_embeddings)
 
-    m_xgb = compute_all_metrics(y_test, pred_xgb, prob_xgb)
-    m_xgb.update({"model": "Tabular XGBoost (Handcrafted Centrality)", "train_time_s": t_train, "inference_time_s": t_inf})
-    benchmark_rows.append(m_xgb)
-
-    # =========================================================================
-    # B. Tabular CatBoost (Review + Handcrafted Network Centrality)
-    # =========================================================================
-    logger.info("2/6 Running Tabular CatBoost (Handcrafted Centrality Baseline)...")
-    t0 = time.perf_counter()
-    clf_cb = cb.CatBoostClassifier(iterations=150, learning_rate=0.08, depth=5, verbose=0, random_seed=RANDOM_SEED)
-    clf_cb.fit(X_dev_tab, y_dev)
-    t_train = time.perf_counter() - t0
-
-    t1 = time.perf_counter()
-    pred_cb = clf_cb.predict(X_test_tab)
-    prob_cb = clf_cb.predict_proba(X_test_tab)[:, 1]
-    t_inf = time.perf_counter() - t1
-
-    m_cb = compute_all_metrics(y_test, pred_cb, prob_cb)
-    m_cb.update({"model": "Tabular CatBoost (Handcrafted Centrality)", "train_time_s": t_train, "inference_time_s": t_inf})
-    benchmark_rows.append(m_cb)
-
-    # =========================================================================
-    # C. Inductive KNN Neighbour-Feature Aggregation + XGBoost
-    # =========================================================================
-    logger.info("3/6 Running Inductive KNN Neighbour-Feature Aggregation + XGBoost...")
-    knn_agg = KNNNeighborAggregator(n_neighbors=8)
-    knn_agg.fit(df_dev[NETWORK_FEATURES].values, df_dev["product_ID"].values)
-
-    dev_knn_agg = knn_agg.transform(df_dev[NETWORK_FEATURES].values)
-    test_knn_agg = knn_agg.transform(df_test[NETWORK_FEATURES].values)
-
-    X_dev_knn = np.hstack([X_dev_tab, dev_knn_agg])
-    X_test_knn = np.hstack([X_test_tab, test_knn_agg])
-
-    t0 = time.perf_counter()
-    clf_knn_xgb = xgb.XGBClassifier(eval_metric="logloss", random_state=RANDOM_SEED, n_estimators=100, max_depth=5)
-    clf_knn_xgb.fit(X_dev_knn, y_dev)
-    t_train = time.perf_counter() - t0
-
-    t1 = time.perf_counter()
-    pred_knn_xgb = clf_knn_xgb.predict(X_test_knn)
-    prob_knn_xgb = clf_knn_xgb.predict_proba(X_test_knn)[:, 1]
-    t_inf = time.perf_counter() - t1
-
-    m_knn_xgb = compute_all_metrics(y_test, pred_knn_xgb, prob_knn_xgb)
-    m_knn_xgb.update({"model": "KNN Neighbour Aggregation + XGBoost", "train_time_s": t_train, "inference_time_s": t_inf})
-    benchmark_rows.append(m_knn_xgb)
-
-    # =========================================================================
-    # D. Genuine Node2Vec (Biased Random Walks + Skip-Gram Negative Sampling)
-    # =========================================================================
-    logger.info("4/6 Running Genuine Node2Vec (Biased Walks + SGNS Embeddings d=16)...")
-    # Build graph on dev nodes to prevent transductive leakage
-    from sklearn.neighbors import NearestNeighbors
-    nn_n2v = NearestNeighbors(n_neighbors=6, metric="cosine")
-    nn_n2v.fit(df_dev[NETWORK_FEATURES].values)
-    adj_dev = nn_n2v.kneighbors_graph(df_dev[NETWORK_FEATURES].values, mode="connectivity").toarray()
-
-    G_dev = nx.from_numpy_array(adj_dev)
-    mapping = {idx: df_dev["product_ID"].iloc[idx] for idx in range(len(df_dev))}
-    G_dev = nx.relabel_nodes(G_dev, mapping)
-
-    t0 = time.perf_counter()
-    walks = generate_node2vec_walks(G_dev, num_walks=8, walk_length=15, p=1.0, q=1.0, seed=RANDOM_SEED)
-    embs_dict = train_node2vec_embeddings(walks, dim=16, window_size=3, epochs=4, seed=RANDOM_SEED)
-
-    # Transform dev and test nodes
-    default_emb = np.zeros(16)
-    dev_embs = np.array([embs_dict.get(pid, default_emb) for pid in df_dev["product_ID"]])
-
-    # For test nodes, infer embedding via nearest dev neighbor interpolation
-    test_nbr_indices = nn_n2v.kneighbors(df_test[NETWORK_FEATURES].values, n_neighbors=1, return_distance=False)
-    test_embs = np.array([embs_dict.get(df_dev["product_ID"].iloc[idx[0]], default_emb) for idx in test_nbr_indices])
-
-    scaler_rev = StandardScaler()
-    X_dev_rev = scaler_rev.fit_transform(df_dev[REVIEW_FEATURES])
-    X_test_rev = scaler_rev.transform(df_test[REVIEW_FEATURES])
-
-    X_dev_n2v = np.hstack([X_dev_rev, dev_embs])
-    X_test_n2v = np.hstack([X_test_rev, test_embs])
-
-    clf_n2v = xgb.XGBClassifier(eval_metric="logloss", random_state=RANDOM_SEED, n_estimators=100, max_depth=5)
-    clf_n2v.fit(X_dev_n2v, y_dev)
-    t_train = time.perf_counter() - t0
-
-    t1 = time.perf_counter()
-    pred_n2v = clf_n2v.predict(X_test_n2v)
-    prob_n2v = clf_n2v.predict_proba(X_test_n2v)[:, 1]
-    t_inf = time.perf_counter() - t1
-
-    m_n2v = compute_all_metrics(y_test, pred_n2v, prob_n2v)
-    m_n2v.update({"model": "Genuine Node2Vec (SGNS d=16) + XGBoost", "train_time_s": t_train, "inference_time_s": t_inf})
-    benchmark_rows.append(m_n2v)
-
-    # =========================================================================
-    # E. Genuine Trainable GraphSAGE (2-layer Neural Message Passing)
-    # =========================================================================
-    logger.info("5/6 Running Genuine Trainable GraphSAGE (2-Layer Neural Message Passing)...")
-    # Adjacency matrix for both dev and test nodes (inductive mask evaluation)
-    nn_all = NearestNeighbors(n_neighbors=6, metric="cosine")
-    nn_all.fit(df[NETWORK_FEATURES].values)
-    adj_all = nn_all.kneighbors_graph(df[NETWORK_FEATURES].values, mode="connectivity").toarray()
-
-    dev_indices = df_dev.index.values
-    test_indices = df_test.index.values
-    all_indices = df.index.values
-
-    # Map indices to positions
-    idx_map = {orig_idx: pos for pos, orig_idx in enumerate(all_indices)}
-    train_mask = np.zeros(len(df), dtype=bool)
-    test_mask = np.zeros(len(df), dtype=bool)
-
-    # 80% of dev for train, 20% of dev for validation inside GNN
-    n_dev_train = int(len(dev_indices) * 0.85)
-    train_mask[[idx_map[i] for i in dev_indices[:n_dev_train]]] = True
-    val_mask = np.zeros(len(df), dtype=bool)
-    val_mask[[idx_map[i] for i in dev_indices[n_dev_train:]]] = True
-    test_mask[[idx_map[i] for i in test_indices]] = True
-
-    scaler_all = StandardScaler()
-    X_all = scaler_all.fit_transform(df[feats_tabular].values)
-    y_all = df[TARGET].values
-
-    t0 = time.perf_counter()
-    gnn_sage = TrainableGraphSAGE(in_dim=len(feats_tabular), hidden_dim=32, out_dim=16, lr=0.01, seed=RANDOM_SEED)
-    gnn_sage.fit(X_all, adj_all, y_all, train_mask=train_mask, val_mask=val_mask, max_epochs=120, patience=15)
-    t_train = time.perf_counter() - t0
-
-    t1 = time.perf_counter()
-    prob_all_sage = gnn_sage.predict_proba(X_all, adj_all)
-    prob_test_sage = prob_all_sage[test_mask]
-    pred_test_sage = (prob_test_sage >= 0.5).astype(int)
-    t_inf = time.perf_counter() - t1
-
-    m_sage = compute_all_metrics(y_test, pred_test_sage, prob_test_sage)
-    m_sage.update({"model": "Genuine Trainable GraphSAGE (Neural GNN)", "train_time_s": t_train, "inference_time_s": t_inf})
-    benchmark_rows.append(m_sage)
-
-    # =========================================================================
-    # F. Spectral Graph Embeddings (Laplacian Eigenvectors d=16 + XGBoost)
-    # =========================================================================
-    logger.info("6/6 Running Spectral Graph Embeddings (Normalized Laplacian d=16)...")
-    t0 = time.perf_counter()
-    df_spectral = compute_spectral_graph_embeddings(G_dev, dim=16, nodes=list(df_dev["product_ID"]))
-    emb_cols = [c for c in df_spectral.columns if c != "product_ID"]
-    df_dev_spec = df_dev.merge(df_spectral, on="product_ID")
-    X_dev_spec = np.hstack([scaler_rev.transform(df_dev_spec[REVIEW_FEATURES]), df_dev_spec[emb_cols].values])
-
-    # Infer test spectral features via nearest neighbor projection
-    test_spec_embs = df_spectral[emb_cols].iloc[test_nbr_indices.ravel()].values
-    X_test_spec = np.hstack([X_test_rev, test_spec_embs])
-
-    clf_spec = xgb.XGBClassifier(eval_metric="logloss", random_state=RANDOM_SEED, n_estimators=100, max_depth=5)
-    clf_spec.fit(X_dev_spec, y_dev)
-    t_train = time.perf_counter() - t0
-
-    t1 = time.perf_counter()
-    pred_spec = clf_spec.predict(X_test_spec)
-    prob_spec = clf_spec.predict_proba(X_test_spec)[:, 1]
-    t_inf = time.perf_counter() - t1
-
-    m_spec = compute_all_metrics(y_test, pred_spec, prob_spec)
-    m_spec.update({"model": "Spectral Graph Embeddings (d=16) + XGBoost", "train_time_s": t_train, "inference_time_s": t_inf})
-    benchmark_rows.append(m_spec)
-
-    # Save benchmark table
-    df_bench = pd.DataFrame(benchmark_rows)
-    # Reorder columns
-    lead_cols = ["model", "accuracy", "fake_f1", "fake_precision", "fake_recall", "roc_auc", "pr_auc", "macro_f1", "train_time_s", "inference_time_s"]
-    other_cols = [c for c in df_bench.columns if c not in lead_cols]
-    df_bench = df_bench[lead_cols + other_cols]
-
-    out_csv = EXPERIMENT_DIR / "GRAPH_ML_BENCHMARK.csv"
-    df_bench.to_csv(out_csv, index=False)
-    logger.info("Saved Graph ML Benchmark to %s", out_csv)
-
-    print("\n" + "=" * 90)
-    print("GRAPH MACHINE LEARNING BENCHMARK (LEAKAGE-FREE FINAL HOLDOUT EVALUATION)")
-    print("=" * 90)
-    for _, r in df_bench.iterrows():
-        print(
-            f"{r['model']:45s} | AUC: {r['roc_auc']:.4f} | PR-AUC: {r['pr_auc']:.4f} | "
-            f"Acc: {r['accuracy']:.4f} | Fake F1: {r['fake_f1']:.4f} | Time: {r['train_time_s']:.2f}s"
-        )
-    print("=" * 90)
+    lead = ["model", "accuracy", "fake_f1", "fake_precision", "fake_recall", "roc_auc", "pr_auc", "macro_f1", "train_time_s", "inference_time_s"]
+    bench = pd.DataFrame(rows)
+    bench = bench[lead + [c for c in bench.columns if c not in lead]]
+    bench.to_csv(EXPERIMENT_DIR / "GRAPH_ML_BENCHMARK.csv", index=False)
 
 
 if __name__ == "__main__":

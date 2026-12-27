@@ -3,7 +3,6 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { DashboardPage } from '../pages/Dashboard';
 import { ProductCheckerPage } from '../pages/ProductChecker';
-import { ModelAnalysisPage } from '../pages/ModelAnalysis';
 import { AppProvider } from '../context/AppContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -52,21 +51,5 @@ describe('Data Integrity & Dynamic Binding Verification', () => {
 
     expect(screen.getByLabelText(/Product ID/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Evaluation Model/i)).toBeInTheDocument();
-  });
-
-  it('Model Analysis renders all three unified tabs: comparison, clustering, shap', async () => {
-    const Wrapper = createWrapper();
-    render(
-      <Wrapper>
-        <ModelAnalysisPage />
-      </Wrapper>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Machine Learning & Anomaly Analysis')).toBeInTheDocument();
-      expect(screen.getAllByText(/Model Comparison/i).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/Clustering/i).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/SHAP Explainability/i).length).toBeGreaterThanOrEqual(1);
-    });
   });
 });

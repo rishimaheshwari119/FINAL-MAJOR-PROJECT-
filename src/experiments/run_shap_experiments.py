@@ -1,11 +1,4 @@
-"""
-Run SHAP analysis on the trained XGBoost model.
-Computes:
-1. Exact global feature importance (mean absolute SHAP and percentage contribution).
-2. Investigates whether w_degree or network features account for ~21% or reports exact percentage.
-3. Generates summary plots.
-4. Generates local explanation samples.
-"""
+"""Measure how much each feature matters to the saved XGBoost model, using SHAP."""
 
 from __future__ import annotations
 
@@ -21,7 +14,7 @@ sys.path.insert(0, str(project_root))
 
 from src.config import ALL_STRUCTURED_FEATURES, FIGURE_DIR, MODEL_DIR, TARGET
 from src.data.data_loader import load_product_data
-from src.evaluation.explainability import compute_shap_explanations, explain_single_product
+from src.evaluation.explainability import compute_shap_explanations
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s]: %(message)s")
 logger = logging.getLogger("shap_experiment")
@@ -33,7 +26,6 @@ def main():
     X = df[ALL_STRUCTURED_FEATURES]
     y = df[TARGET]
 
-    # Load trained XGBoost model from model directory
     model_path = MODEL_DIR / "review_network_image_xgboost_pipeline.joblib"
     if not model_path.exists():
         logger.warning("Pipeline %s not found. Training a fresh XGBoost model...", model_path)
@@ -44,7 +36,7 @@ def main():
         pipeline = joblib.load(model_path)
         model = pipeline.named_steps["classifier"] if hasattr(pipeline, "named_steps") else pipeline
 
-    # Run SHAP on background sample (e.g. 1000 samples for fast, highly accurate estimation)
+    # 1,000 products are enough for a stable ranking
     sample_X = X.sample(n=min(1000, len(X)), random_state=42)
     res = compute_shap_explanations(model, sample_X, ALL_STRUCTURED_FEATURES)
 
@@ -63,21 +55,6 @@ def main():
     if len(w_deg_imp) > 0:
         print(f"w_degree IMPORTANCE: {w_deg_imp[0]:.2f}% (compare to PPT claim of ~21%)")
     print("=" * 60)
-
-    # Explain 2 sample products: 1 fake product, 1 genuine product
-    fake_sample = X[y == 1].iloc[0:1]
-    gen_sample = X[y == 0].iloc[0:1]
-
-    print("\nEXPLANATION FOR A DETECTED FAKE-REVIEW BUYER:")
-    exp_fake = explain_single_product(res["explainer"], fake_sample, ALL_STRUCTURED_FEATURES)
-    print("English:", exp_fake["english_explanation"])
-    print("Hindi  :", exp_fake["hindi_explanation"])
-    print("Hinglish:", exp_fake["hinglish_explanation"])
-
-    print("\nEXPLANATION FOR A GENUINE PRODUCT:")
-    exp_gen = explain_single_product(res["explainer"], gen_sample, ALL_STRUCTURED_FEATURES)
-    print("English:", exp_gen["english_explanation"])
-    print("Hindi  :", exp_gen["hindi_explanation"])
 
 
 if __name__ == "__main__":

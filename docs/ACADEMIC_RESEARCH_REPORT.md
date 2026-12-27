@@ -11,7 +11,7 @@
 ## Abstract
 Online consumer reviews represent a multi-billion-dollar driver of e-commerce purchasing decisions. Consequently, fraudulent sellers systematically purchase deceptive, positive reviews to manipulate platform search algorithms and artificial star ratings. Prior text-only natural language processing approaches exhibit vulnerability to modern linguistic mimicry. In this work, building upon the foundational empirical insights of He et al. (2022), we present a comprehensive, multi-modal, explainable machine learning system that combines review text statistics, product co-review network topology, image similarity, and temporal dynamics to identify products that purchase fake reviews on Amazon. 
 
-We systematically audit the original research reproduction codebase, eliminate data leakage risks by establishing stratified cross-validation protocols, and benchmark 9 supervised algorithms across 6 feature sets. Gradient boosting models (XGBoost, LightGBM, CatBoost) achieve superior predictive performance, with our tuned XGBoost achieving **0.9199 ROC-AUC**, **0.9069 PR-AUC**, and **0.8179 Fake-Class F1-Score** on holdout test sets, and **0.9386 ROC-AUC / 0.8430 F1** on baseline configurations. Using TreeSHAP explainability, we discover that network features collectively account for **35.42%** of total model importance—with clustering coefficient (16.07%) and eigenvector centrality (15.38%) driving the classification. Furthermore, we construct an optimal K-Means cluster analysis ($k=2..20$), validate synthetic fraudulent review-ring robustness achieving 100% detection recall, formulate a consumer-facing 0–100 Product Risk Indicator with a trust-adjusted rating formula, and deploy a production-grade FastAPI microservice supporting multilingual explanations in English, Hindi, and Hinglish under Indian regulatory frameworks (BIS IS 19000:2022 and CCPA Guidelines 2022).
+We systematically audit the original research reproduction codebase, separate development and holdout data using stratified splits and cross-validation, and benchmark 9 supervised algorithms across 6 feature sets. Gradient boosting models (XGBoost, LightGBM, CatBoost) achieve superior predictive performance, with XGBoost achieving **0.9199 ROC-AUC**, **0.9069 PR-AUC**, and **0.8179 Fake-Class F1-Score** on holdout test sets, and **0.9386 ROC-AUC / 0.8430 F1** on baseline configurations. A pretrained tabular transformer, TabICLv2, performs best, with **0.9395 ROC-AUC** and **0.8270 Fake-Class F1** on the holdout. Using TreeSHAP explainability, we discover that network features collectively account for **35.42%** of total model importance—with clustering coefficient (16.07%) and eigenvector centrality (15.38%) driving the classification. Furthermore, we construct an optimal K-Means cluster analysis ($k=2..20$), evaluate two detection heuristics on simulated review rings, formulate a consumer-facing 0–100 Product Risk Indicator with a trust-adjusted rating formula, and deploy a FastAPI service supporting multilingual explanations in English, Hindi, and Hinglish under Indian regulatory frameworks (BIS IS 19000:2022 and CCPA Guidelines 2022).
 
 ---
 
@@ -21,7 +21,7 @@ Amazon and global e-commerce marketplaces suffer from coordinated underground re
 Because these reviews are submitted by human buyers who purchase real units, traditional single-review text classifiers fail to reliably detect them. The pivotal insight established by He et al. (2022) is that **colluding products inevitably share common reviewers**, forming dense, anomalous bipartite graph structures in the reviewer-product interaction network.
 
 ### Objectives of this Project:
-1. **Audited Reproduction:** Verify the original 2022 reproduction code and dataset integrity without data leakage.
+1. **Audited Reproduction:** Verify the original 2022 reproduction code and dataset integrity with a separate holdout set.
 2. **Multi-Algorithm Benchmark:** Evaluate 9 classifiers (Dummy, Logistic Regression, Random Forest, SVM Linear, SVM RBF, XGBoost, LightGBM, CatBoost, Stacking Ensemble) across structured feature combinations.
 3. **Rigorous Feature Impact Assessment:** Quantify the incremental benefit of Network features over Review-only features.
 4. **Empirical Explainability:** Verify feature importance via TreeSHAP and test unverified claims regarding individual feature weights.
@@ -66,14 +66,19 @@ We evaluated all models under both:
 
 ### 3.2 5x2 Repeated Stratified Cross-Validation Summary (Review + Network + Image)
 
-| Model | ROC-AUC (Mean ± Std) | PR-AUC (Mean ± Std) | Accuracy (Mean ± Std) | Fake F1 (Mean ± Std) |
-|---|---|---|---|---|
-| **CatBoost** | **0.9325 ± 0.0103** | 0.9182 ± 0.0124 | **86.05% ± 1.47%** | **0.8324 ± 0.0187** |
-| **XGBoost** | 0.9300 ± 0.0118 | 0.9165 ± 0.0131 | 85.72% ± 1.29% | 0.8281 ± 0.0161 |
-| **LightGBM** | 0.9295 ± 0.0115 | 0.9150 ± 0.0130 | 85.66% ± 1.28% | 0.8270 ± 0.0162 |
-| **Random Forest** | 0.9248 ± 0.0118 | 0.9079 ± 0.0138 | 84.73% ± 1.34% | 0.8166 ± 0.0171 |
-| **SVM (RBF Kernel)** | 0.9191 ± 0.0126 | 0.8994 ± 0.0145 | 84.10% ± 2.23% | 0.8029 ± 0.0279 |
-| **Logistic Regression**| 0.9142 ± 0.0121 | 0.8920 ± 0.0152 | 84.34% ± 1.45% | 0.8087 ± 0.0192 |
+Means over the 10 development folds.
+
+<!-- results:cv -->
+| Model | Fake F1 | ± std | ROC-AUC | ± std | PR-AUC | Accuracy |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| tabicl | 0.8541 | 0.0131 | 0.9481 | 0.0061 | 0.9402 | 0.8803 |
+| catboost | 0.8291 | 0.0208 | 0.9325 | 0.0090 | 0.9172 | 0.8579 |
+| xgboost | 0.8254 | 0.0125 | 0.9293 | 0.0075 | 0.9131 | 0.8546 |
+| lightgbm | 0.8238 | 0.0160 | 0.9295 | 0.0062 | 0.9125 | 0.8532 |
+| random_forest | 0.8226 | 0.0157 | 0.9240 | 0.0076 | 0.9048 | 0.8512 |
+| svm_rbf | 0.8104 | 0.0154 | 0.9210 | 0.0078 | 0.9007 | 0.8470 |
+| logistic_regression | 0.8005 | 0.0147 | 0.9041 | 0.0114 | 0.8747 | 0.8378 |
+<!-- /results:cv -->
 
 ---
 
@@ -104,14 +109,20 @@ Using TreeSHAP on our trained XGBoost pipeline, we computed exact global feature
 
 We implemented and compared handcrafted graph centrality metrics with learned spectral/Node2Vec graph embeddings and inductive GraphSAGE neighborhood aggregation:
 
-| Method | Fake-Class F1 | ROC-AUC | Accuracy |
-|---|---|---|---|
-| **Handcrafted Network Centrality + XGB** | **0.8035** | **0.9193** | **83.58%** |
-| **Spectral Graph Embeddings (d=16) + XGB** | 0.7864 | 0.8992 | 82.55% |
-| **GraphSAGE Neighborhood Aggregations + XGB** | 0.7708 | 0.8789 | 80.65% |
-| *PPT Stated Claim (GraphSAGE)* | *0.8220 (Unverified in original repo)* | *N/A* | *N/A* |
+<!-- results:graph -->
+| Method | Accuracy | Fake F1 | ROC-AUC | PR-AUC |
+| :--- | :--- | :--- | :--- | :--- |
+| Tabular XGBoost (Handcrafted Centrality) | 0.8343 | 0.8007 | 0.9148 | 0.8991 |
+| Tabular CatBoost (Handcrafted Centrality) | 0.8240 | 0.7880 | 0.9252 | 0.9110 |
+| KNN Neighbour Aggregation + XGBoost | 0.8358 | 0.8000 | 0.9151 | 0.8985 |
+| Genuine Node2Vec (SGNS d=16) + XGBoost | 0.8226 | 0.7881 | 0.8979 | 0.8778 |
+| Genuine Trainable GraphSAGE (Neural GNN) | 0.8182 | 0.7817 | 0.8981 | 0.8784 |
+| Spectral Graph Embeddings (d=16) + XGBoost | 0.8343 | 0.8000 | 0.9045 | 0.8973 |
+<!-- /results:graph -->
 
-> **Conclusion:** Handcrafted network centrality metrics (PageRank, eigenvector centrality, clustering coefficient, weighted degree) outperform raw graph embeddings because domain-specific topological bottlenecks directly map to reviewer coordination.
+The presentation's GraphSAGE claim (F1 = 0.822) was not reproduced.
+
+> **Conclusion:** Boosted trees on handcrafted centralities perform best here. The embedding and GNN methods use a nearest-neighbour graph built from those same centralities, because the raw reviewer data is unavailable, so this does not test GNNs on real reviewer links.
 
 ---
 
@@ -122,11 +133,11 @@ We implemented and compared handcrafted graph centrality metrics with learned sp
    - At $k=20$ (paper default), silhouette score is 0.1334.
 2. **Cluster Separation Analysis:**
    - In $k=20$, specific clusters exhibit severe concentrations of fake review buyers:
-     - **Cluster 0:** 90.82% ground truth fake rate (our model predicted 88.95%).
-     - **Cluster 2:** 77.12% ground truth fake rate (our model predicted 76.84%).
-     - **Cluster 1:** 27.35% ground truth fake rate (our model predicted 24.86%).
+     - **Cluster 0:** 90.82% ground truth fake rate (out-of-fold model mean 93.02%).
+     - **Cluster 2:** 77.12% ground truth fake rate (out-of-fold model mean 77.05%).
+     - **Cluster 1:** 27.35% ground truth fake rate (out-of-fold model mean 24.57%).
 3. **Synthetic Fraud-Ring Robustness:**
-   - Coordinated review-ring simulation across 9 noise and ring size scenarios demonstrated **100% detection recall** based on weighted degree and clustering coefficient shifts.
+   - Over the simulated ring sizes, noise levels and seeds, the high-recall heuristic reaches 100% recall at only 36% mean precision. The balanced heuristic reaches 68.5% recall at 70.9% precision.
 
 ---
 
@@ -152,5 +163,7 @@ The system is aligned with Indian statutory standards:
 ---
 
 ## 9. Conclusion
-This study provides the first complete, leakage-safe, explainable reproduction and production deployment of the Amazon fake-review-buyer detection framework. By demonstrating that network centrality features account for over 35% of model decisions and drive ROC-AUC past 0.93, we confirm that network structure is essential for safeguarding modern e-commerce marketplaces against review manipulation.
+This study reproduces the Amazon fake-review-buyer classifiers with a separate holdout set, explanations and a working application. In development cross-validation, adding network centrality to review features raises XGBoost ROC-AUC from 0.875 to 0.923, and network features account for 35% of its SHAP importance. The best model, TabICLv2, reaches 0.940 ROC-AUC on the holdout.
+
+**Limitation.** The network features and the TF-IDF review score came precomputed with the dataset, probably from all products together, including those in the holdout. No holdout labels were used for training or model choice, but holdout products may have influenced feature values, so performance on a completely new product network could be lower.
 

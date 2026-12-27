@@ -2,7 +2,7 @@
 
 ## 1. System Overview
 
-The **Fake Review Detection REST API** provides production-grade, schema-validated inference, continuous risk scoring, Bayesian trust-adjusted rating shrinkage, multilingual explainability (English, Hindi, and Hinglish), and full experimental metrics for product-level fake-review-buyer classification.
+The **Fake Review Detection REST API** provides schema-validated inference, continuous risk scoring, Bayesian trust-adjusted rating shrinkage, multilingual explainability (English, Hindi, and Hinglish), and full experimental metrics for product-level fake-review-buyer classification.
 
 - **Base URL**: `http://localhost:8000`
 - **Interactive Documentation**: `http://localhost:8000/docs` (Swagger UI) / `http://localhost:8000/redoc`
@@ -35,7 +35,7 @@ The **Fake Review Detection REST API** provides production-grade, schema-validat
 
 ### 2.2 Model Registry Catalog
 - **Endpoint**: `GET /models/registry`
-- **Description**: Returns all 21 approved production models, their required feature schemas, feature counts, and descriptions (including calibrated models).
+- **Description**: Returns all 22 approved production models, their required feature schemas, feature counts, and descriptions (including calibrated models).
 - **Response** (`200 OK`):
   ```json
   [
@@ -50,10 +50,10 @@ The **Fake Review Detection REST API** provides production-grade, schema-validat
         "max_days_between_reviews", "min_days_between_reviews",
         "share_helpful_reviews", "share_1star", "share_5star",
         "share_photo", "std_review_len", "pagerank", "w_degree",
-        "clustering_coef", "eigenvector_cent", "img_feat_0", "img_feat_1",
-        "img_feat_2", "img_feat_3", "img_feat_4", "img_feat_5",
-        "img_feat_6", "img_feat_7", "img_feat_8", "img_feat_9",
-        "img_feat_10", "img_feat_11"
+        "clustering_coef", "eigenvector_cent", "min_sim", "max_sim", "mean_sim",
+        "std_sim", "min_sim_review", "max_sim_review",
+        "mean_sim_review", "std_sim_review", "min_sim_product",
+        "max_sim_product", "mean_sim_product", "std_sim_product"
       ],
       "description": "Production calibrated XGBoost pipeline (Isotonic calibration on Development split, 28 multimodal features)."
     },
@@ -84,44 +84,74 @@ The **Fake Review Detection REST API** provides production-grade, schema-validat
   ```json
   {
     "product_ID": 1080,
-    "displayed_rating": 4.8,
-    "model_name": "calibrated_review_network_xgboost",
+    "displayed_rating": 3.75,
+    "model_name": "calibrated_review_network_image_xgboost",
     "features": {
-      "tfidf_review_body": 0.45,
-      "n_of_reviews": 60.0,
-      "avg_review_rating": 4.8,
-      "avg_days_between_reviews": 2.1,
-      "stdev_days_between_reviews": 3.4,
+      "std_review_len": 206.24769137827647,
+      "tfidf_review_body": 0.0325386736566663,
+      "n_of_reviews": 378.0,
+      "avg_review_rating": 3.751322751322751,
+      "avg_days_between_reviews": 1.936339522546412,
+      "stdev_days_between_reviews": 2.379249920098808,
       "max_days_between_reviews": 15.0,
       "min_days_between_reviews": 0.0,
-      "share_helpful_reviews": 0.30,
-      "share_1star": 0.05,
-      "share_5star": 0.88,
-      "share_photo": 0.15,
-      "std_review_len": 45.2,
-      "pagerank": 0.0003,
-      "w_degree": 25.0,
-      "clustering_coef": 0.45,
-      "eigenvector_cent": 0.06
+      "share_helpful_reviews": 0.2486772486772486,
+      "share_1star": 0.2566137566137566,
+      "share_5star": 0.6031746031746031,
+      "share_photo": 0.0714285714285714,
+      "pagerank": 0.0004446096496364,
+      "eigenvector_cent": 0.0183050043402957,
+      "w_degree": 299.0,
+      "clustering_coef": 0.315792828685259,
+      "min_sim": 0.4629485494029424,
+      "max_sim": 0.9181662010959364,
+      "mean_sim": 0.629546034394943,
+      "std_sim": 0.0697253222687857,
+      "min_sim_review": 0.4836759584981674,
+      "max_sim_review": 0.8974153447463123,
+      "mean_sim_review": 0.6321783324697167,
+      "std_sim_review": 0.0567465876702966,
+      "min_sim_product": 0.5036181659886779,
+      "max_sim_product": 0.8122404265541514,
+      "mean_sim_product": 0.621370010215443,
+      "std_sim_product": 0.0744753354251921
     }
   }
   ```
 - **Response** (`200 OK`):
+  `effects` lists every feature, largest first; one is shown here. `p_typical` plus all effects equals `p_fake`.
+
   ```json
   {
     "product_ID": 1080,
-    "model_name": "calibrated_review_network_xgboost",
+    "model_name": "calibrated_review_network_image_xgboost",
     "model_version": "2.1.0",
+    "p_fake": 0.7775,
     "probability_type": "calibrated",
     "calibration_method": "isotonic",
-    "p_fake": 0.8954,
     "is_fake_prediction": true,
-    "risk_score": 89.54,
+    "decision": "FAKE",
+    "review_band": [
+      0.35,
+      0.65
+    ],
+    "p_typical": 0.2106,
+    "effects": [
+      {
+        "feature": "eigenvector_cent",
+        "label": "Closeness to highly connected products",
+        "group": "network",
+        "value": 0.0183050043402957,
+        "typical_value": 0.0034123481706976,
+        "effect": 0.36468182997405535
+      }
+    ],
+    "risk_score": 77.75,
     "risk_tier": "HIGH_RISK",
-    "trust_adjusted_rating": 3.52,
-    "explanation_english": "Primary factors elevating risk: Co-review network degree (+0.312); Reviewer network clustering coefficient (+0.245).",
-    "hindi_explanation": "जोखिम बढ़ाने वाले मुख्य कारक: नेटवर्क को-रिव्यू डिग्री (+0.312); रिव्यूअर नेटवर्क क्लस्टरिंग गुणांक (+0.245)।",
-    "hinglish_explanation": "Risk badhane wale main factors: Co-review network degree (+0.312); Reviewer network clustering coefficient (+0.245). Inka unusual pattern coordinated review buying indicate karta hai."
+    "trust_adjusted_rating": 3.56,
+    "explanation_english": "Fake score 78%, against 21% for a typical product. Raised most by (points): Closeness to highly connected products (+36), Longest gap between reviews (days) (+14), How tightly its linked products connect (+5). Lowered most by (points): Number of reviews (-11), Share of 5-star reviews (-3), Variation in review length (-3).",
+    "explanation_hindi": "फेक स्कोर 78%, सामान्य उत्पाद का 21%। स्कोर बढ़ाने वाले कारक (अंक): अत्यधिक जुड़े उत्पादों से निकटता (+36), रिव्यू के बीच सबसे लंबा अंतराल (+14), जुड़े उत्पादों की आपसी सघनता (+5). स्कोर घटाने वाले कारक (अंक): रिव्यू की संख्या (-11), 5-स्टार रिव्यू का अनुपात (-3), रिव्यू की लंबाई में बदलाव (-3).",
+    "explanation_hinglish": "Fake score 78% hai, typical product ka 21% hota hai. Score badhane wale factors (points): Closeness to highly connected products (+36), Longest gap between reviews (days) (+14), How tightly its linked products connect (+5). Score ghatane wale factors (points): Number of reviews (-11), Share of 5-star reviews (-3), Variation in review length (-3)."
   }
   ```
 
@@ -129,6 +159,17 @@ The **Fake Review Detection REST API** provides production-grade, schema-validat
 - `[0.0, 30.0)`: `"LOW_RISK"`
 - `[30.0, 65.0)`: `"MODERATE_RISK"`
 - `[65.0, 100.0]`: `"HIGH_RISK"`
+
+---
+
+### 2.3.1 Endpoints built on the prediction
+| Endpoint | Returns |
+| :--- | :--- |
+| `POST /predict/bulk` | `results` ranked by risk, and `skipped` rows. Body: `{"csv": "..."}` with all 28 feature columns, up to 5,000 rows and 5 MB. HTTP 422 if columns are missing. |
+| `GET /bulk/sample` | `csv`: 25 holdout products without labels. |
+| `GET /products/{product_id}/votes` | `votes` of five models, `fake_votes`, and `same_split_on_holdout`. |
+| `GET /features/ranges` | For each feature: `label`, `low` (1st percentile), `typical` (median), `high` (99th percentile). |
+| `GET /errors/summary` | `missed_fakes` and `false_alarms`, each with counts, typical differences and examples. |
 
 ---
 
@@ -143,6 +184,7 @@ The **Fake Review Detection REST API** provides production-grade, schema-validat
     "risk_score": 14.2,
     "risk_tier": "LOW_RISK",
     "trust_adjusted_rating": 4.18,
+    "in_training_data": false,
     "features": {
       "avg_review_rating": 4.25,
       "n_of_reviews": 34.0,
@@ -189,12 +231,12 @@ The **Fake Review Detection REST API** provides production-grade, schema-validat
       "experiment_id": "improved_review_network_image",
       "model": "xgboost",
       "feature_group": "review_network_image",
-      "accuracy": 0.8844,
-      "fake_f1": 0.8642,
-      "roc_auc": 0.9412,
-      "pr_auc": 0.9328,
-      "ece": 0.0412,
-      "brier_score": 0.0915
+      "accuracy": 0.8468,
+      "fake_f1": 0.8179,
+      "roc_auc": 0.9199,
+      "pr_auc": 0.9069,
+      "cv_fake_f1": 0.8254,
+      "brier_score": 0.1155
     }
   ]
   ```
@@ -214,7 +256,7 @@ The **Fake Review Detection REST API** provides production-grade, schema-validat
     "davies_bouldin_score": 1.5681,
     "calinski_harabasz_score": 590.8807,
     "cluster_count": 2,
-    "dataset_identifier": "amazon_electronics_multimodal",
+    "dataset_identifier": "product_level_data_without_img_feats",
     "result_source": "KMEANS_SWEEP_METRICS.csv",
     "optimal_k": 2,
     "optimal_silhouette": 0.2474,
@@ -247,7 +289,7 @@ The **Fake Review Detection REST API** provides production-grade, schema-validat
     "catboost_version": "1.2.10",
     "fastapi_version": "0.162.0",
     "platform": "macOS-15.3-arm64-arm-64bit",
-    "docker_supported_python": "3.11",
+    "docker_supported_python": "3.14",
     "host_runtime_status": "verified"
   }
   ```

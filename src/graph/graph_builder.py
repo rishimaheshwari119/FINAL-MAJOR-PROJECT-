@@ -1,9 +1,4 @@
-"""
-Graph construction and feature extraction for Fake Review Detection.
-
-Provides collision-safe bipartite reviewer-product graph construction
-and fast projected product-product graph generation without `iterrows()`.
-"""
+"""Build the reviewer-product graph and the network features that come from it."""
 
 from __future__ import annotations
 
@@ -25,28 +20,10 @@ def build_bipartite_graph(
     product_col: str = "product_ID",
     add_prefix: bool = True,
 ) -> tuple[nx.Graph, set[str], set[str]]:
-    """Construct a bipartite graph with collision-safe node IDs.
+    """Link each reviewer to the products they reviewed.
 
-    Parameters
-    ----------
-    df_reviews : pd.DataFrame
-        Table with reviewer and product columns.
-    reviewer_col : str
-        Name of reviewer ID column.
-    product_col : str
-        Name of product ID column.
-    add_prefix : bool, default True
-        If True, prepend 'rev_' to reviewers and 'prod_' to products
-        to prevent node collisions when IDs have the same type/values.
-
-    Returns
-    -------
-    B : nx.Graph
-        Bipartite networkx graph.
-    reviewer_nodes : set[str]
-        Set of reviewer node identifiers.
-    product_nodes : set[str]
-        Set of product node identifiers.
+    With `add_prefix`, IDs become rev_... and prod_... so a reviewer and a product with the same ID
+    stay separate. Returns the graph, the reviewer nodes and the product nodes.
     """
     B = nx.Graph()
 
@@ -82,10 +59,7 @@ def build_projected_product_graph(
     product_col: str = "product_ID",
     min_shared_reviewers: int = 1,
 ) -> nx.Graph:
-    """Fast product-product co-review projection without iterrows.
-
-    Each edge weight is the number of shared reviewers between two products.
-    """
+    """Link products that share reviewers; the edge weight is the number shared."""
     # Group products by reviewer: rev -> list of products reviewed
     rev_to_prods = (
         df_reviews.groupby(reviewer_col)[product_col]
@@ -121,25 +95,15 @@ def extract_graph_features(
     products: list[Any] | None = None,
     include_advanced: bool = True,
 ) -> pd.DataFrame:
-    """Extract standard and advanced network features from a product projection graph.
+    """Compute PageRank, weighted degree, clustering and eigenvector centrality.
 
-    Standard Features (reproduced):
-      - pagerank
-      - w_degree
-      - clustering_coef
-      - eigenvector_cent
-
-    Advanced Features:
-      - betweenness_cent (approximated for speed if large)
-      - k_core
-      - degree (unweighted)
+    The advanced option adds plain degree, k-core and betweenness (estimated on large graphs).
     """
     if products is None:
         products = list(P.nodes())
 
     df_feats = pd.DataFrame({"product_ID": products})
 
-    # Standard features
     logger.info("Computing PageRank...")
     try:
         pr = nx.pagerank(P, alpha=0.85, weight="weight")

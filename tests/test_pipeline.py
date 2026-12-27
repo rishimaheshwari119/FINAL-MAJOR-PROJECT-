@@ -1,12 +1,6 @@
-"""
-Unit, Pipeline, and Integration Tests for Fake Review Detection.
+"""Tests for data loading, models, calibration, risk scores and graph code.
 
-DESIGN PRINCIPLES:
-1. Deterministic Fixtures: Unit tests run without requiring large external dataset files.
-2. Graceful Integration Marking: Tests requiring large real datasets use explicit pytest.mark.skipif
-   with clear explanatory reasons, avoiding silent false passes or unexpected crashes.
-3. Complete Pipeline Coverage: Data loading, target validation, train/test splitting,
-   StandardScaler fitting, classification, calibration, risk scoring, and graph ML.
+Most use small made-up data. Tests that need the real datasets are skipped if the files are missing.
 """
 
 from __future__ import annotations
@@ -48,7 +42,7 @@ from sklearn.pipeline import Pipeline
 
 @pytest.fixture
 def synthetic_product_data() -> pd.DataFrame:
-    """Deterministic synthetic fixture for unit tests without external data dependencies."""
+    """Small made-up dataset, the same on every run."""
     rng = np.random.default_rng(42)
     n = 60
     data = {
@@ -102,7 +96,7 @@ def test_metrics_computation():
 
 
 def test_risk_score_and_boundaries():
-    # Test strict boundary logic
+    # Exactly on the tier limits
     score_low, tier_low = compute_risk_score(0.29)
     assert score_low == 29.0
     assert tier_low == "LOW_RISK"
@@ -121,10 +115,10 @@ def test_risk_score_and_boundaries():
 
     # Test trust-adjusted rating shrinkage
     adj_low = compute_trust_adjusted_rating(displayed_rating=4.9, p_fake=0.05, reference_rating=3.5)
-    assert adj_low > 4.8  # Minimal discount for authentic product
+    assert adj_low > 4.8  # Genuine product: almost no change
 
     adj_high = compute_trust_adjusted_rating(displayed_rating=4.9, p_fake=0.95, reference_rating=3.5)
-    assert adj_high < 3.6  # Heavy discount towards reference baseline
+    assert adj_high < 3.6  # Fake product: pulled strongly towards the reference
 
 
 def test_probability_calibration_evaluation(synthetic_product_data, tmp_path):
@@ -235,7 +229,7 @@ def test_standalone_demo_workflow():
 
 
 def test_holdout_isolation_regression(synthetic_product_data):
-    """REGRESSION TEST: Verify that final test set cannot influence model or calibration selection."""
+    """Changing the test set must not change which model or calibration is chosen."""
     from sklearn.model_selection import cross_val_score
     from sklearn.ensemble import RandomForestClassifier
 
@@ -249,18 +243,18 @@ def test_holdout_isolation_regression(synthetic_product_data):
 
     clf = RandomForestClassifier(n_estimators=10, random_state=42)
 
-    # 1. Selection score on clean dev set
+    # Score on clean data
     dev_score_1 = np.mean(cross_val_score(clf, X_dev, y_dev, cv=3, scoring="f1"))
 
-    # 2. Perturb test set completely (flip labels and corrupt features)
+    # Flip the test labels and corrupt the test features
     X_test_corrupt = X_test * 100.0
     y_test_corrupt = 1 - y_test
 
-    # 3. Selection score on dev set must be 100% IDENTICAL (zero information leakage)
+    # The development score must not move
     dev_score_2 = np.mean(cross_val_score(clf, X_dev, y_dev, cv=3, scoring="f1"))
     assert dev_score_1 == dev_score_2, "Development CV model selection was influenced by external state!"
 
-    # 4. Calibration selection must also be strictly invariant to test set corruption
+    # Nor may the chosen calibration
     base_pipe = Pipeline([
         ("scaler", StandardScaler()),
         ("rf", RandomForestClassifier(n_estimators=10, max_depth=3, random_state=42)),
@@ -273,7 +267,7 @@ def test_holdout_isolation_regression(synthetic_product_data):
 
 
 def test_calibration_isolation_and_persistence(synthetic_product_data, tmp_path):
-    """Verify calibrated pipeline can be saved, reloaded, and unit test does not touch research files."""
+    """A calibrated model survives saving, and this test leaves the research files alone."""
     import joblib
     from src.config import EXPERIMENT_DIR
     real_csv = EXPERIMENT_DIR / "CALIBRATION_EVALUATION.csv"
@@ -295,7 +289,6 @@ def test_calibration_isolation_and_persistence(synthetic_product_data, tmp_path)
         base_pipe, X_dev, y_dev, X_test, y_test, output_path=test_out
     )
 
-    # Persistence verification
     model_save_path = tmp_path / "test_calibrated_pipeline.joblib"
     joblib.dump(cal_model, model_save_path)
     reloaded_model = joblib.load(model_save_path)
@@ -304,7 +297,7 @@ def test_calibration_isolation_and_persistence(synthetic_product_data, tmp_path)
     assert len(reloaded_probs) == len(X_test)
     assert np.all((reloaded_probs >= 0.0) & (reloaded_probs <= 1.0))
 
-    # Research output protection verification
+    # The saved research file must be untouched
     if real_csv.exists() and orig_mtime is not None:
         assert real_csv.stat().st_mtime == orig_mtime, \
             "Unit test accidentally modified production research file CALIBRATION_EVALUATION.csv!"

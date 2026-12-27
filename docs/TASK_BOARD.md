@@ -5,7 +5,7 @@
 |---|---|---|
 | Complete Repository Audit | 0 | `docs/REPOSITORY_AUDIT.md`, `docs/PROJECT_CONTEXT.md` |
 | Dataset Schema & Overlap Audit | 1 | `docs/DATA_DICTIONARY.md`, `docs/FEATURE_REGISTRY.md` |
-| Exact Legacy Baseline Reproduction | 2 | `legacy/`, 24 legacy experiments logged in `EXPERIMENT_RESULTS.csv` |
+| Exact Legacy Baseline Reproduction | 2 | `code/`, 24 legacy experiments logged in `EXPERIMENT_RESULTS.csv` |
 | Improved Stratified Supervised Suite | 2 | 9 models x 4 feature combos logged in `EXPERIMENT_RESULTS.csv` |
 | 5x2 Repeated Stratified CV | 2 | 19 configurations summarized in `CV_RESULTS_SUMMARY.csv` |
 | Optuna Hyperparameter Tuning | 3 | `outputs/experiments/BEST_HYPERPARAMETERS.json`, tuned models in `outputs/models/` |

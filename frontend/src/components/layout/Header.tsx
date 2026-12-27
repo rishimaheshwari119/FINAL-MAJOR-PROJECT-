@@ -13,6 +13,12 @@ export const Header: React.FC = () => {
         return 'Overview Dashboard';
       case '/product-checker':
         return 'Product Checker';
+      case '/compare-products':
+        return 'Compare Products';
+      case '/bulk-check':
+        return 'Bulk Check';
+      case '/model-mistakes':
+        return 'Model Mistakes';
       case '/model-comparison':
         return 'Model Comparison';
       case '/network-analysis':
@@ -28,7 +34,6 @@ export const Header: React.FC = () => {
 
   return (
     <header className="h-16 bg-white border-b border-gray-200 px-6 flex items-center justify-between z-20 shrink-0">
-      {/* Left: Page Title */}
       <div className="flex items-center gap-3">
         <h1 className="text-lg font-bold text-gray-900 tracking-tight">
           {getPageTitle(location.pathname)}
@@ -38,9 +43,7 @@ export const Header: React.FC = () => {
         </span>
       </div>
 
-      {/* Right: Active Model & API Docs */}
       <div className="flex items-center gap-4">
-        {/* Active Model Indicator */}
         <div className="hidden sm:flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 px-3 py-1 rounded-md text-gray-700">
           <ShieldCheck size={14} className="text-blue-600" />
           <span className="text-gray-500">Model:</span>
@@ -49,7 +52,6 @@ export const Header: React.FC = () => {
           </span>
         </div>
 
-        {/* API Docs Link */}
         <a
           href="http://localhost:8000/docs"
           target="_blank"

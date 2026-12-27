@@ -1,14 +1,4 @@
-"""
-Graph Machine Learning: Genuine GraphSAGE, Node2Vec (SGNS), Spectral Embeddings,
-and Inductive KNN Neighbor Feature Aggregation.
-
-Provides mathematically rigorous, trainable graph representation learning models:
-1. TrainableGraphSAGE: 2-layer inductive neural message-passing network with Adam optimizer,
-   backpropagation, loss tracking, and early stopping.
-2. Node2Vec: Second-order biased random walks (p, q) + Skip-Gram with Negative Sampling (SGNS).
-3. SpectralGraphEmbeddings: Normalized Laplacian eigen-decomposition.
-4. KNNNeighborAggregator: Inductive KNN neighbor-feature aggregation (renamed from legacy GraphSAGE).
-"""
+"""Graph models written with NumPy: GraphSAGE, Node2Vec, spectral embeddings and KNN averaging."""
 
 from __future__ import annotations
 
@@ -26,16 +16,14 @@ from src.config import RANDOM_SEED, TARGET
 logger = logging.getLogger(__name__)
 
 
-# =====================================================================
-# 1. GENUINE TRAINABLE GRAPHSAGE (Neural Message Passing)
-# =====================================================================
+# GraphSAGE
 
 class TrainableGraphSAGE:
-    """Two-layer Inductive GraphSAGE Neural Network with Mean Aggregation and Adam Optimizer.
+    """Two-layer GraphSAGE with mean aggregation, trained with Adam.
 
-    Layer 1: h_v^(1) = ReLU( W_1 * CONCAT(x_v, MEAN_{u in N(v)}(x_u)) + b_1 )
-    Layer 2: h_v^(2) = ReLU( W_2 * CONCAT(h_v^(1), MEAN_{u in N(v)}(h_u^(1))) + b_2 )
-    Readout: y_hat = Sigmoid( W_cls * h_v^(2) + b_cls )
+    Layer 1: h1 = ReLU(W1 * [x, mean of neighbours' x] + b1)
+    Layer 2: h2 = ReLU(W2 * [h1, mean of neighbours' h1] + b2)
+    Output:  P(fake) = sigmoid(W_cls * h2 + b_cls)
     """
 
     def __init__(
@@ -83,7 +71,7 @@ class TrainableGraphSAGE:
 
     @staticmethod
     def _normalize_adj(adj: np.ndarray) -> np.ndarray:
-        """Add self-loops and compute row-normalized adjacency D^-1 (A + I)."""
+        """Add self-loops and scale each row to sum to 1."""
         A_tilde = adj + np.eye(adj.shape[0])
         deg = np.sum(A_tilde, axis=1, keepdims=True)
         deg[deg == 0] = 1.0
@@ -92,18 +80,18 @@ class TrainableGraphSAGE:
     def forward(
         self, X: np.ndarray, A_norm: np.ndarray
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        """Forward pass through 2 GraphSAGE layers and classifier head."""
+        """Run both layers and the output layer."""
         # Layer 1
         neigh_X = A_norm @ X
         concat1 = np.hstack([X, neigh_X])
         z1 = concat1 @ self.W1 + self.b1
-        h1 = np.maximum(0.0, z1)  # ReLU
+        h1 = np.maximum(0.0, z1)
 
         # Layer 2
         neigh_h1 = A_norm @ h1
         concat2 = np.hstack([h1, neigh_h1])
         z2 = concat2 @ self.W2 + self.b2
-        h2 = np.maximum(0.0, z2)  # ReLU (embeddings)
+        h2 = np.maximum(0.0, z2)
 
         # Classifier head
         logits = h2 @ self.W_cls + self.b_cls
@@ -120,7 +108,7 @@ class TrainableGraphSAGE:
         max_epochs: int = 150,
         patience: int = 20,
     ) -> Dict[str, List[float]]:
-        """Train GraphSAGE using analytical backpropagation on training nodes."""
+        """Train with full-batch gradient descent and early stopping on the validation loss."""
         A_norm = self._normalize_adj(adj)
         y = y.reshape(-1, 1).astype(np.float64)
 
@@ -151,7 +139,6 @@ class TrainableGraphSAGE:
             dlogits = np.zeros_like(p)
             dlogits[train_mask] = (train_p - train_y) / n_tr
 
-            # Head gradients
             h2 = np.maximum(0.0, z2)
             dW_cls = h2.T @ dlogits + self.weight_decay * self.W_cls
             db_cls = np.sum(dlogits, axis=0)
@@ -179,17 +166,7 @@ class TrainableGraphSAGE:
                 "W_cls": dW_cls, "b_cls": db_cls,
             }
 
-            # Adam Optimizer update
-            beta1, beta2, eps_adam = 0.9, 0.999, 1e-8
-            for k, param in self._get_params().items():
-                g = grads[k]
-                self.m[k] = beta1 * self.m[k] + (1.0 - beta1) * g
-                self.v[k] = beta2 * self.v[k] + (1.0 - beta2) * (g ** 2)
-                m_hat = self.m[k] / (1.0 - beta1 ** self.t)
-                v_hat = self.v[k] / (1.0 - beta2 ** self.t)
-                param -= self.lr * m_hat / (np.sqrt(v_hat) + eps_adam)
-
-            # Validation evaluation
+            # Validate before updating, so best_weights are the weights that produced v_loss
             if val_mask is not None and np.any(val_mask):
                 val_p = p[val_mask]
                 val_y = y[val_mask]
@@ -209,6 +186,15 @@ class TrainableGraphSAGE:
                         logger.debug("GraphSAGE early stopping triggered at epoch %d", epoch)
                         break
 
+            beta1, beta2, eps_adam = 0.9, 0.999, 1e-8
+            for k, param in self._get_params().items():
+                g = grads[k]
+                self.m[k] = beta1 * self.m[k] + (1.0 - beta1) * g
+                self.v[k] = beta2 * self.v[k] + (1.0 - beta2) * (g ** 2)
+                m_hat = self.m[k] / (1.0 - beta1 ** self.t)
+                v_hat = self.v[k] / (1.0 - beta2 ** self.t)
+                param -= self.lr * m_hat / (np.sqrt(v_hat) + eps_adam)
+
         # Restore best weights
         for k, v in best_weights.items():
             self._get_params()[k][:] = v
@@ -216,25 +202,23 @@ class TrainableGraphSAGE:
         return history
 
     def predict_proba(self, X: np.ndarray, adj: np.ndarray) -> np.ndarray:
-        """Return probability of fake review buyer for each node."""
+        """Return P(fake) for each node."""
         A_norm = self._normalize_adj(adj)
         _, _, _, _, p = self.forward(X, A_norm)
         return p.ravel()
 
     def predict(self, X: np.ndarray, adj: np.ndarray, threshold: float = 0.5) -> np.ndarray:
-        """Return binary class prediction."""
+        """Return 1 for fake and 0 for genuine."""
         return (self.predict_proba(X, adj) >= threshold).astype(int)
 
     def extract_embeddings(self, X: np.ndarray, adj: np.ndarray) -> np.ndarray:
-        """Extract learned 16-dimensional node representations from Layer 2."""
+        """Return the output of layer 2 as node embeddings."""
         A_norm = self._normalize_adj(adj)
         _, _, _, z2, _ = self.forward(X, A_norm)
         return np.maximum(0.0, z2)
 
 
-# =====================================================================
-# 2. GENUINE NODE2VEC (Biased Walks + Skip-Gram Negative Sampling)
-# =====================================================================
+# Node2Vec
 
 def generate_node2vec_walks(
     G: nx.Graph,
@@ -244,7 +228,7 @@ def generate_node2vec_walks(
     q: float = 1.0,
     seed: int = RANDOM_SEED,
 ) -> List[List[Any]]:
-    """Generate 2nd-order biased random walks (Grover & Leskovec, 2016)."""
+    """Generate the biased random walks of Node2Vec (Grover & Leskovec, 2016)."""
     rng = np.random.default_rng(seed)
     nodes = list(G.nodes())
     walks = []
@@ -288,10 +272,7 @@ def train_node2vec_embeddings(
     lr: float = 0.025,
     seed: int = RANDOM_SEED,
 ) -> Dict[Any, np.ndarray]:
-    """Train Skip-Gram with Negative Sampling (SGNS) embeddings from random walks.
-
-    Learns continuous d-dimensional vector representations for all graph nodes.
-    """
+    """Learn node vectors from the walks, with skip-gram and negative sampling."""
     rng = np.random.default_rng(seed)
     unique_nodes = sorted(list(set(n for walk in walks for n in walk)))
     node_to_idx = {n: i for i, n in enumerate(unique_nodes)}
@@ -341,16 +322,14 @@ def train_node2vec_embeddings(
     return embeddings
 
 
-# =====================================================================
-# 3. SPECTRAL GRAPH EMBEDDINGS (Normalized Laplacian)
-# =====================================================================
+# Spectral embeddings
 
 def compute_spectral_graph_embeddings(
     G: nx.Graph,
     dim: int = 16,
     nodes: Optional[List[Any]] = None,
 ) -> pd.DataFrame:
-    """Compute normalized Laplacian spectral embeddings via eigen-decomposition."""
+    """Use the smallest non-trivial eigenvectors of the normalized Laplacian as embeddings."""
     if nodes is None:
         nodes = list(G.nodes())
 
@@ -371,15 +350,10 @@ def compute_spectral_graph_embeddings(
     return df_emb
 
 
-# =====================================================================
-# 4. INDUCTIVE KNN NEIGHBOR-FEATURE AGGREGATION
-# =====================================================================
+# KNN neighbour averaging
 
 class KNNNeighborAggregator:
-    """Inductive KNN neighbor feature aggregation with distance-to-similarity weighting.
-
-    Note: Correctly renamed from the legacy 'GraphSAGE' misnomer to reflect actual algorithm.
-    """
+    """Average the features of the nearest training products, weighted by similarity."""
 
     def __init__(self, n_neighbors: int = 8):
         self.n_neighbors = n_neighbors
@@ -388,7 +362,7 @@ class KNNNeighborAggregator:
         self.train_product_ids: Optional[np.ndarray] = None
 
     def fit(self, X_train: np.ndarray, product_ids: np.ndarray) -> KNNNeighborAggregator:
-        """Fit KNN graph strictly on training products to prevent test leakage."""
+        """Find neighbours among training products only, so no test data leaks in."""
         self.nn = NearestNeighbors(n_neighbors=min(self.n_neighbors, len(X_train)), metric="cosine")
         self.nn.fit(X_train)
         self.train_features = X_train
@@ -396,7 +370,7 @@ class KNNNeighborAggregator:
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:
-        """Compute similarity-weighted neighbor aggregations for input nodes."""
+        """Return the weighted neighbour average for each row."""
         if self.nn is None or self.train_features is None:
             raise ValueError("KNNNeighborAggregator must be fitted before calling transform.")
 

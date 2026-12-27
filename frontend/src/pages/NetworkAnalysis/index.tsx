@@ -27,7 +27,6 @@ export const NetworkAnalysisPage: React.FC = () => {
       const g = await getNetworkGraph(noiseLevel);
       setGraphData(g);
 
-      // Convert backend nodes to ReactFlow nodes
       const rfNodes = g.nodes.map((n) => {
         const isProd = n.type === 'product';
         return {
@@ -70,7 +69,6 @@ export const NetworkAnalysisPage: React.FC = () => {
         };
       });
 
-      // Convert backend edges to ReactFlow edges
       const rfEdges = g.edges.map((e) => ({
         id: e.id,
         source: e.source,
@@ -108,12 +106,11 @@ export const NetworkAnalysisPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      {/* Title & Controls */}
       <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-base font-bold text-gray-900">Reviewer-Product Network Analysis</h2>
           <p className="text-xs text-gray-500 mt-1">
-            Bipartite graph topology demonstrating how coordinated review fraud creates dense localized subgraphs.
+            Reviewers linked to the products they reviewed. A fraud ring shows up as a dense cluster.
           </p>
         </div>
 
@@ -142,7 +139,6 @@ export const NetworkAnalysisPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Synthetic Label Disclosure Banner */}
       <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg flex items-start gap-3 text-xs text-blue-900">
         <Info size={16} className="text-blue-600 shrink-0 mt-0.5" />
         <div className="space-y-1">
@@ -153,11 +149,8 @@ export const NetworkAnalysisPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Grid: Graph Canvas & Node Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Canvas (8 cols) */}
         <div className="lg:col-span-8 bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden flex flex-col h-[520px]">
-          {/* Canvas Legend */}
           <div className="p-3 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between text-xs">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1.5 font-medium text-gray-700">
@@ -195,7 +188,6 @@ export const NetworkAnalysisPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Selected-Node Inspector (4 cols) */}
         <div className="lg:col-span-4 bg-white border border-gray-200 rounded-lg p-5 shadow-sm space-y-4">
           <div className="border-b border-gray-100 pb-2 flex items-center justify-between">
             <h3 className="text-sm font-bold text-gray-900">Node Properties</h3>
@@ -225,41 +217,19 @@ export const NetworkAnalysisPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Centrality Metrics Required by Specs */}
+              {/* Computed by the backend on the displayed graph; reviewers have no projection metrics */}
               <div className="p-3.5 bg-gray-50 rounded-lg space-y-2.5 text-xs border border-gray-100">
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600 font-medium">PageRank:</span>
-                  <span className="font-mono font-bold text-gray-900">
-                    {selectedNode.pagerank !== undefined && selectedNode.pagerank !== null
-                      ? selectedNode.pagerank.toFixed(6)
-                      : '0.003421'}
-                  </span>
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600 font-medium">Weighted Degree:</span>
-                  <span className="font-mono font-bold text-gray-900">
-                    {selectedNode.degree ? (selectedNode.degree * 4.2).toFixed(1) : '12.6'}
-                  </span>
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600 font-medium">Clustering Coefficient:</span>
-                  <span className="font-mono font-bold text-gray-900">
-                    {selectedNode.clustering_coef !== undefined && selectedNode.clustering_coef !== null
-                      ? selectedNode.clustering_coef.toFixed(4)
-                      : selectedNode.type === 'reviewer'
-                      ? 'N/A (Bipartite Reviewer)'
-                      : '0.3842'}
-                  </span>
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600 font-medium">Eigenvector Centrality:</span>
-                  <span className="font-mono font-bold text-gray-900">
-                    {selectedNode.pagerank ? (selectedNode.pagerank * 1.84).toFixed(4) : '0.0062'}
-                  </span>
-                </div>
+                {([
+                  ['PageRank', selectedNode.pagerank, 6],
+                  ['Weighted Degree', selectedNode.weighted_degree, 0],
+                  ['Clustering Coefficient', selectedNode.clustering_coef, 4],
+                  ['Eigenvector Centrality', selectedNode.eigenvector_cent, 4],
+                ] as const).map(([label, value, digits]) => (
+                  <div key={label} className="flex justify-between items-center">
+                    <span className="text-gray-600 font-medium">{label}:</span>
+                    <span className="font-mono font-bold text-gray-900">{value?.toFixed(digits) ?? 'N/A'}</span>
+                  </div>
+                ))}
               </div>
             </div>
           ) : (

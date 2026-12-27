@@ -1,38 +1,26 @@
-# Production Dockerfile for Fake Review Detection API
-FROM python:3.11-slim
+# Fake Review Detection API
+FROM python:3.14-slim
 
 WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 MPLCONFIGDIR=/tmp/mpl
 
-# Set environment defaults
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PORT=8000 \
-    HOST=0.0.0.0
+# OpenMP runtime needed by LightGBM and XGBoost
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 
-# Install minimal system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install pinned Python dependencies
+# The extra index provides CPU-only PyTorch, which avoids several GB of GPU libraries
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 
-# Create necessary directories for models and optional mounted datasets
-RUN mkdir -p /app/data /app/configs /app/outputs/models /app/outputs/experiments
+# Include the TabICLv2 weights (110 MB) so the container works offline
+RUN python -c "from huggingface_hub import hf_hub_download; hf_hub_download('jingang/TabICL', 'tabicl-classifier-v2-20260212.ckpt')"
+ENV HF_HUB_OFFLINE=1
 
-# Copy application source code and documentation
-COPY src/ /app/src/
-COPY outputs/models/ /app/outputs/models/
-COPY outputs/experiments/ /app/outputs/experiments/
+COPY data/ data/
+COPY outputs/models/ outputs/models/
+COPY outputs/experiments/ outputs/experiments/
+COPY src/ src/
 
-# Expose FastAPI service port
 EXPOSE 8000
-
-# Healthcheck probe using Python urllib (zero curl dependency)
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
-
-# Start production ASGI server
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
 CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
