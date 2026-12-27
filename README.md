@@ -3,6 +3,7 @@
 > Final Year Major Project • Academic Engineering Release  
 > Based on and extending: *"Detecting Fake Review Buyers Using Network Structure: Direct Evidence from Amazon"* (He et al., 2022).  
 > **Target Repository**: [https://github.com/rishimaheshwari119/FINAL-MAJOR-PROJECT-](https://github.com/rishimaheshwari119/FINAL-MAJOR-PROJECT-)  
+> **Report**: *Unveiling and Analyzing Extremist Cohorts in Online Project Feedback* ([PDF](docs/report/Major_Project_Report.pdf)) • **Research paper**: [PDF](docs/report/Research_Paper.pdf) (not yet submitted)  
 
 ---
 
